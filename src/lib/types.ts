@@ -1,0 +1,59 @@
+export type Role = "admin" | "member" | "kid";
+
+export type Family = {
+  id: string;
+  name: string;
+  invite_code: string;
+  plan: "free" | "plus" | "premium";
+  member_limit: number;
+};
+
+export type Member = {
+  id: string;
+  family_id: string;
+  user_id: string | null;
+  display_name: string;
+  relationship: string | null;
+  role: Role;
+  managed_by: string | null;
+  avatar_color: string;
+  created_at: string;
+};
+
+export type Membership = Member & { families: Family };
+
+export type MediaItem = {
+  id: string;
+  storage_path: string;
+  kind: "image" | "video";
+  width: number | null;
+  height: number | null;
+  position: number;
+  url?: string;
+};
+
+export type Comment = {
+  id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+};
+
+export type Post = {
+  id: string;
+  family_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+  post_media: MediaItem[];
+  comments: Comment[];
+  hearts: { member_id: string }[];
+};
+
+export type Message = {
+  id: string;
+  family_id: string;
+  author_id: string;
+  body: string;
+  created_at: string;
+};

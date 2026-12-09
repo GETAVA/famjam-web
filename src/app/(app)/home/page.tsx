@@ -1,0 +1,104 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Avatar } from "@/components/Avatar";
+import { CameraIcon, PlusIcon } from "@/components/Icons";
+import { JarLogo } from "@/components/JarLogo";
+import { card } from "@/components/ui";
+import { getFamilyMembers, requireFamily } from "@/lib/family";
+import { createClient } from "@/lib/supabase/server";
+import { MEDIA_BUCKET } from "@/lib/supabase/env";
+import type { Member, Post } from "@/lib/types";
+import { PostCard } from "./PostCard";
+
+export const metadata: Metadata = { title: "Home" };
+
+export default async function HomePage({ searchParams }: { searchParams: Promise<{ joined?: string }> }) {
+  const { joined } = await searchParams;
+  const { family, me } = await requireFamily();
+  const members = await getFamilyMembers(family.id);
+  const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
+
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("posts")
+    .select(
+      "id, family_id, author_id, body, created_at, post_media(id, storage_path, kind, width, height, position), comments(id, author_id, body, created_at), hearts(member_id)",
+    )
+    .eq("family_id", family.id)
+    .order("created_at", { ascending: false })
+    .limit(30);
+  const posts = (data ?? []) as Post[];
+
+  // Photos are private: make short-lived links for this page view.
+  const paths = posts.flatMap((p) => p.post_media.map((m) => m.storage_path));
+  const urls = new Map<string, string>();
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 60 * 60 * 6);
+    signed?.forEach((s) => s.signedUrl && s.path && urls.set(s.path, s.signedUrl));
+  }
+  for (const p of posts) {
+    p.post_media.sort((a, b) => a.position - b.position);
+    p.post_media.forEach((m) => (m.url = urls.get(m.storage_path)));
+    p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
+  }
+
+  const adults = members.filter((m) => m.role !== "kid");
+
+  return (
+    <main>
+      <header className="flex items-center gap-3 px-5 pb-3 pt-6">
+        <JarLogo size={40} />
+        <div className="min-w-0 flex-1">
+          <h1 className="truncate font-display text-[24px] font-semibold leading-tight">{family.name}</h1>
+          <p className="text-[14px] font-semibold text-muted">
+            {members.length} family {members.length === 1 ? "member" : "members"}
+          </p>
+        </div>
+      </header>
+
+      <div className="flex flex-col gap-4 px-4">
+        {joined && (
+          <div role="status" className="rounded-[22px] bg-peach p-4 font-bold">
+            Welcome to {family.name}! Say hi in the chat or share a photo.
+          </div>
+        )}
+
+        <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 pt-1">
+          {adults.slice(0, 8).map((m) => (
+            <div key={m.id} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
+              <Avatar name={m.display_name} color={m.avatar_color} size={56} />
+              <span className="w-full truncate text-center text-[13px] font-bold">
+                {m.id === me.id ? "You" : m.display_name.split(" ")[0]}
+              </span>
+            </div>
+          ))}
+          <Link href="/family" className="flex w-16 shrink-0 flex-col items-center gap-1.5">
+            <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#E8A57E] bg-peach text-ember">
+              <PlusIcon />
+            </span>
+            <span className="text-[13px] font-bold text-ember">Invite</span>
+          </Link>
+        </div>
+
+        <Link href="/post/new" className={`${card} flex items-center gap-3`}>
+          <Avatar name={me.display_name} color={me.avatar_color} size={42} />
+          <span className="flex min-h-12 flex-1 items-center rounded-full border-[1.5px] border-line bg-cream px-4 font-semibold text-muted">
+            Share with the family…
+          </span>
+          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-peach text-lid-soft" aria-hidden="true">
+            <CameraIcon size={22} />
+          </span>
+        </Link>
+
+        {posts.length === 0 ? (
+          <div className={`${card} text-center`}>
+            <h2 className="font-display text-[22px] font-semibold">Nothing here yet</h2>
+            <p className="mt-1 text-muted">Share the first photo — then invite the family to see it.</p>
+          </div>
+        ) : (
+          posts.map((p) => <PostCard key={p.id} post={p} members={byId} me={me} />)
+        )}
+      </div>
+    </main>
+  );
+}

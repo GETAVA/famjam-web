@@ -1,0 +1,78 @@
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { createClient } from "./supabase/server";
+import type { Family, Member, Membership } from "./types";
+
+export const ACTIVE_FAMILY_COOKIE = "fj_family";
+
+/** The signed-in person (verified), or null. */
+export const getUser = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  const claims = data?.claims;
+  if (!claims?.sub) return null;
+  return { id: claims.sub as string, email: (claims.email as string | undefined) ?? "" };
+});
+
+/** Every family the signed-in person belongs to. */
+export const getMemberships = cache(async (): Promise<Membership[]> => {
+  const user = await getUser();
+  if (!user) return [];
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("family_members")
+    .select("*, families(id, name, invite_code, plan, member_limit)")
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: true });
+  return (data ?? []) as Membership[];
+});
+
+export type ActiveFamily = { family: Family; me: Member; memberships: Membership[] };
+
+/** The family the person is looking at right now (they can switch on the Family tab). */
+export const getActiveFamily = cache(async (): Promise<ActiveFamily | null> => {
+  const memberships = await getMemberships();
+  if (memberships.length === 0) return null;
+  const chosen = (await cookies()).get(ACTIVE_FAMILY_COOKIE)?.value;
+  const m = memberships.find((x) => x.family_id === chosen) ?? memberships[0]!;
+  const { families, ...me } = m;
+  return { family: families, me, memberships };
+});
+
+/** For signed-in pages: sends people to sign in, or to set up a family first. */
+export async function requireFamily(): Promise<ActiveFamily> {
+  const user = await getUser();
+  if (!user) redirect("/login");
+  const active = await getActiveFamily();
+  if (!active) redirect("/welcome");
+  return active;
+}
+
+/** Everyone in a family, adults first, then kid profiles. */
+export const getFamilyMembers = cache(async (familyId: string): Promise<Member[]> => {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("family_members")
+    .select("*")
+    .eq("family_id", familyId)
+    .order("created_at", { ascending: true });
+  const members = (data ?? []) as Member[];
+  return [...members.filter((m) => m.role !== "kid"), ...members.filter((m) => m.role === "kid")];
+});
+
+export async function setActiveFamilyCookie(familyId: string) {
+  (await cookies()).set(ACTIVE_FAMILY_COOKIE, familyId, {
+    path: "/",
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    maxAge: 60 * 60 * 24 * 365,
+  });
+}
+
+/** The address of this site for links (invite links, sign-in emails). */
+export function siteUrl(): string {
+  return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+}

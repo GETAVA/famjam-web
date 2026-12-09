@@ -1,0 +1,119 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { requireFamily } from "@/lib/family";
+import { friendlyError } from "@/lib/format";
+
+// ---------- Feed ----------
+
+export type NewMedia = { path: string; kind: "image" | "video"; width?: number; height?: number };
+
+export async function createPost(input: { body: string; media: NewMedia[] }): Promise<{ error?: string }> {
+  const { family, me } = await requireFamily();
+  const body = input.body.trim().slice(0, 4000);
+  const media = input.media.filter((m) => m.path.startsWith(`${family.id}/`)).slice(0, 10);
+  if (!body && media.length === 0) return { error: "Add a photo, a video or a few words first." };
+
+  const supabase = await createClient();
+  const { data: post, error } = await supabase
+    .from("posts")
+    .insert({ family_id: family.id, author_id: me.id, body })
+    .select("id")
+    .single();
+  if (error || !post) return { error: friendlyError(error?.message) };
+
+  if (media.length) {
+    const { error: mediaError } = await supabase.from("post_media").insert(
+      media.map((m, i) => ({
+        post_id: post.id,
+        family_id: family.id,
+        storage_path: m.path,
+        kind: m.kind,
+        width: m.width ?? null,
+        height: m.height ?? null,
+        position: i,
+      })),
+    );
+    if (mediaError) return { error: friendlyError(mediaError.message) };
+  }
+  revalidatePath("/home");
+  return {};
+}
+
+export async function toggleHeart(formData: FormData) {
+  const { family, me } = await requireFamily();
+  const postId = String(formData.get("postId"));
+  const hearted = formData.get("hearted") === "1";
+  const supabase = await createClient();
+  if (hearted) {
+    await supabase.from("hearts").delete().eq("post_id", postId).eq("member_id", me.id);
+  } else {
+    await supabase.from("hearts").insert({ post_id: postId, member_id: me.id, family_id: family.id });
+  }
+  revalidatePath("/home");
+}
+
+export async function addComment(formData: FormData) {
+  const { family, me } = await requireFamily();
+  const postId = String(formData.get("postId"));
+  const body = String(formData.get("body") ?? "").trim().slice(0, 2000);
+  if (!body) return;
+  const supabase = await createClient();
+  await supabase.from("comments").insert({ post_id: postId, family_id: family.id, author_id: me.id, body });
+  revalidatePath("/home");
+}
+
+export async function deletePost(formData: FormData) {
+  await requireFamily();
+  const postId = String(formData.get("postId"));
+  const supabase = await createClient();
+  await supabase.from("posts").delete().eq("id", postId);
+  revalidatePath("/home");
+}
+
+// ---------- Family ----------
+
+export type FamilyFormState = { error?: string; ok?: string };
+
+export async function addKid(_prev: FamilyFormState, formData: FormData): Promise<FamilyFormState> {
+  const { family, me } = await requireFamily();
+  const name = String(formData.get("name") ?? "").trim().slice(0, 60);
+  const relationship = String(formData.get("relationship") ?? "").trim().slice(0, 40);
+  if (!name) return { error: "Please enter the child's name." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("family_members").insert({
+    family_id: family.id,
+    user_id: null,
+    display_name: name,
+    relationship: relationship || null,
+    role: "kid",
+    managed_by: me.id,
+  });
+  if (error) return { error: friendlyError(error.message) };
+  revalidatePath("/family");
+  return { ok: `Added ${name}.` };
+}
+
+export async function removeMember(formData: FormData) {
+  await requireFamily();
+  const memberId = String(formData.get("memberId"));
+  const supabase = await createClient();
+  await supabase.from("family_members").delete().eq("id", memberId);
+  revalidatePath("/family");
+}
+
+export async function resetInvite() {
+  const { family } = await requireFamily();
+  const supabase = await createClient();
+  await supabase.rpc("reset_invite", { p_family: family.id });
+  revalidatePath("/family");
+}
+
+export async function leaveFamily() {
+  const { me } = await requireFamily();
+  const supabase = await createClient();
+  await supabase.from("family_members").delete().eq("id", me.id);
+  redirect("/home");
+}

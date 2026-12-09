@@ -1,0 +1,47 @@
+@import "tailwindcss";
+
+/* FamJam brand tokens — see the brand board in the design canvas. */
+@theme {
+  --color-jam: #f2640f;      /* brand orange: logo, large accents */
+  --color-ember: #c2410c;    /* buttons and small orange text (passes contrast) */
+  --color-lid: #431407;      /* main text */
+  --color-lid-soft: #7c2d12;
+  --color-muted: #7a4b35;    /* secondary text */
+  --color-peach: #ffe6d5;
+  --color-cream: #fff6ee;    /* app background */
+  --color-line: #f3d9c6;     /* borders */
+  --color-online: #3f8f5a;
+
+  --font-display: "Fredoka", ui-rounded, system-ui, sans-serif;
+  --font-sans: "Nunito", ui-sans-serif, system-ui, sans-serif;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-cream);
+  color: var(--color-lid);
+  font-family: var(--font-sans);
+  /* Bigger default text for grandparents. */
+  font-size: 17px;
+  line-height: 1.45;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+/* Visible keyboard focus everywhere. */
+:focus-visible {
+  outline: 3px solid var(--color-ember);
+  outline-offset: 2px;
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom), 0px);
+}
