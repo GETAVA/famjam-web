@@ -31,7 +31,7 @@ export function Wordmark({ className = "" }: { className?: string }) {
   return (
     <span className={`font-display font-bold tracking-tight ${className}`}>
       <span className="text-lid">Fam</span>
-      <span className="text-ember">Jam</span>
+      <span className="text-jam">Jam</span>
     </span>
   );
 }
