@@ -4,6 +4,7 @@ import { Avatar } from "@/components/Avatar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { card } from "@/components/ui";
 import { getFamilyMembers, requireFamily, siteUrl } from "@/lib/family";
+import { isAppAdmin } from "@/lib/admin";
 import type { Member } from "@/lib/types";
 import { signOut } from "../../login/actions";
 import { leaveFamily, removeMember, resetInvite } from "../actions";
@@ -22,6 +23,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const kids = members.filter((m) => m.role === "kid");
   const isAdmin = me.role === "admin";
   const inviteLink = `${siteUrl()}/join/${family.invite_code}`;
+  const showAdmin = await isAppAdmin();
   const nameOf = (id: string | null) => members.find((m) => m.id === id)?.display_name;
 
   function Row({ m }: { m: Member }) {
@@ -74,7 +76,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           </div>
         )}
 
-        <InviteCard link={inviteLink} familyName={family.name} senderName={me.display_name} />
+        <InviteCard link={inviteLink} familyName={family.name} senderName={me.display_name} familyId={family.id} />
 
         <section className={card}>
           <h2 className="pb-1 text-[13px] font-extrabold uppercase tracking-wider text-muted">Family members</h2>
@@ -114,6 +116,11 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         )}
 
         <section className="flex flex-col items-start gap-1 px-1 pb-4">
+          {showAdmin && (
+            <Link href="/admin" className="min-h-11 font-extrabold text-ember underline underline-offset-4">
+              Open the admin dashboard
+            </Link>
+          )}
           {isAdmin && (
             <form action={resetInvite}>
               <SubmitButton className="min-h-11 font-bold text-muted underline underline-offset-4" pendingText="Making a new link…">

@@ -15,6 +15,9 @@ that families can add to their phone's home screen.
 - Family page: members, invites, switch between families, sign out
 - Privacy enforced in the database: each family can only ever see its own data
   (see `supabase/migrations/`)
+- One-tap "About you" step after sign-in (age range, family role, gender, how they heard)
+- Usage tracking (what kind of action and when, never content) and an admin metrics
+  dashboard at `/admin` with CSV and PDF reports
 
 ## One-time setup
 
@@ -28,6 +31,22 @@ that families can add to their phone's home screen.
    `supabase/email-templates/magic-link.html`.
 4. Before real families join: **Authentication → Emails → SMTP Settings** — connect Resend
    (sender `hello@joinfamjam.com`). Supabase's built-in email is rate-limited and meant for testing.
+
+### Admin dashboard (metrics for investors)
+1. **SQL Editor → New query**: paste all of `supabase/migrations/20261210000000_analytics.sql` and **Run**.
+2. Sign in to FamJam once with your own email, then run this in the SQL Editor (use your email):
+   ```sql
+   insert into public.app_admins (user_id)
+   select id from auth.users where email = 'you@example.com';
+   ```
+3. Open `https://joinfamjam.com/admin` (there's also a link at the bottom of the Family tab, only visible to admins).
+   - Date range: last 7/30/90 days, 12 months, all time, or custom dates
+   - **Download PDF report** prints the whole dashboard; **CSV** buttons download each table for Excel/Sheets
+   - Everyone else gets "page not found" at `/admin`
+
+What's tracked: sign-ups, About-you answers, approximate state (from the network), device, home-screen
+installs, visit length, screens opened, and each action type (posts, photos, videos, comments, hearts,
+messages, invites, kid profiles, plan changes). Never the content of photos, posts or messages.
 
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).

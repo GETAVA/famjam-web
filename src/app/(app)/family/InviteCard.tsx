@@ -3,14 +3,26 @@
 import { useState } from "react";
 import { SendIcon } from "@/components/Icons";
 import { btnPrimary, btnSecondary } from "@/components/ui";
+import { track } from "@/components/Tracker";
 
-export function InviteCard({ link, familyName, senderName }: { link: string; familyName: string; senderName: string }) {
+export function InviteCard({
+  link,
+  familyName,
+  senderName,
+  familyId,
+}: {
+  link: string;
+  familyName: string;
+  senderName: string;
+  familyId: string;
+}) {
   const [copied, setCopied] = useState(false);
   const message = `${senderName} invited you to ${familyName} on FamJam — our private family space for photos and chat. Tap to join: ${link}`;
   // "sms:?&body=" opens the Messages app with the text filled in (works on iPhone and Android).
   const smsHref = `sms:?&body=${encodeURIComponent(message)}`;
 
   async function copy() {
+    track("invite_sent", { method: "copy" }, familyId);
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -22,6 +34,7 @@ export function InviteCard({ link, familyName, senderName }: { link: string; fam
 
   async function share() {
     if (navigator.share) {
+      track("invite_sent", { method: "share" }, familyId);
       try {
         await navigator.share({ title: `Join ${familyName} on FamJam`, text: message });
       } catch {
@@ -37,7 +50,7 @@ export function InviteCard({ link, familyName, senderName }: { link: string; fam
       <h2 className="font-display text-[21px] font-semibold">Invite family by text</h2>
       <p>They tap the link and they&rsquo;re in. No app store, no password to remember.</p>
       <div className="flex flex-wrap gap-2">
-        <a href={smsHref} className={`${btnPrimary} flex-[1.4]`}>
+        <a href={smsHref} onClick={() => track("invite_sent", { method: "text" }, familyId)} className={`${btnPrimary} flex-[1.4]`}>
           <SendIcon size={20} />
           Send a text invite
         </a>

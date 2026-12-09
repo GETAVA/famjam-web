@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { JarLogo } from "@/components/JarLogo";
 import { getMemberships, getUser } from "@/lib/family";
+import { requireProfile } from "@/lib/profile";
 import { CreateFamilyForm } from "./CreateFamilyForm";
 import { signOut } from "../login/actions";
 
@@ -10,6 +11,7 @@ export const metadata: Metadata = { title: "Welcome" };
 export default async function WelcomePage() {
   const user = await getUser();
   if (!user) redirect("/login");
+  await requireProfile("/welcome");
   const memberships = await getMemberships();
   if (memberships.length > 0) redirect("/home");
 
