@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { btnSoft, card } from "@/components/ui";
-import { getAllowance, getFamilyMembers, requireFamily, siteUrl } from "@/lib/family";
+import { getAllowance, getFamilyMembers, getUser, requireFamily, siteUrl } from "@/lib/family";
+import { CONTACT_EMAIL } from "@/components/LegalPage";
 import { isAppAdmin } from "@/lib/admin";
 import type { Member } from "@/lib/types";
 import { signOut } from "../../login/actions";
@@ -26,6 +27,11 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const showAdmin = await isAppAdmin();
   const allowance = await getAllowance();
   const nameOf = (id: string | null) => members.find((m) => m.id === id)?.display_name;
+  const user = await getUser();
+  // Opens an email to support with the details we need to find the account.
+  const helpHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("FamJam help")}&body=${encodeURIComponent(
+    `Hi FamJam team,\n\n(Tell us what's going on here.)\n\n---\nAccount email: ${user?.email ?? ""}\nName: ${me.display_name}\nFamily: ${family.name}`,
+  )}`;
 
   function Row({ m }: { m: Member }) {
     const canRemove =
@@ -131,6 +137,14 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               ? "You're an Unlimited member — start or join as many families as you like."
               : `Free accounts can be part of 2 families (you're in ${allowance.families}). For example, your side and your spouse’s side.`}
           </p>
+        </section>
+
+        <section className={`${card} flex flex-col items-start gap-2`}>
+          <h2 className="font-display text-[21px] font-semibold">Need help?</h2>
+          <p className="text-muted">Something not working, or have an idea? Email us and we&rsquo;ll get back to you.</p>
+          <a href={helpHref} className={`${btnSoft} w-full`}>
+            Email {CONTACT_EMAIL}
+          </a>
         </section>
 
         <section className="flex flex-col items-start gap-1 px-1 pb-4">
