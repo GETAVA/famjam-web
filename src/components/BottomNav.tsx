@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChatIcon, HomeIcon, PeopleIcon } from "./Icons";
+import { ChatIcon, DiceIcon, HomeIcon, PeopleIcon } from "./Icons";
 
 const tabs = [
   { href: "/home", label: "Home", Icon: HomeIcon },
   { href: "/chat", label: "Chat", Icon: ChatIcon },
+  { href: "/games", label: "Games", Icon: DiceIcon },
   { href: "/family", label: "Family", Icon: PeopleIcon },
 ];
 

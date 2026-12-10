@@ -48,6 +48,8 @@ export type Post = {
   author_id: string;
   body: string;
   created_at: string;
+  challenge_week?: string | null;
+  challenge_prompt?: string | null;
   post_media: MediaItem[];
   comments: Comment[];
   hearts: { member_id: string }[];

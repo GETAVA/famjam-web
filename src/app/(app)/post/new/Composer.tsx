@@ -36,7 +36,17 @@ async function prepareImage(file: File): Promise<{ blob: Blob; width?: number; h
   return { blob: file, ext, type: file.type || "image/jpeg" };
 }
 
-export function Composer({ familyId, familyName, myName }: { familyId: string; familyName: string; myName: string }) {
+export function Composer({
+  familyId,
+  familyName,
+  myName,
+  challengePrompt,
+}: {
+  familyId: string;
+  familyName: string;
+  myName: string;
+  challengePrompt: string | null;
+}) {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState("");
@@ -75,6 +85,10 @@ export function Composer({ familyId, familyName, myName }: { familyId: string; f
       setError("Add a photo, a video or a few words first.");
       return;
     }
+    if (challengePrompt && picked.length === 0) {
+      setError("Add a photo for the challenge first.");
+      return;
+    }
     setError(null);
     const supabase = getBrowserClient();
     const media: NewMedia[] = [];
@@ -96,9 +110,9 @@ export function Composer({ familyId, familyName, myName }: { familyId: string; f
         media.push({ path, kind: p.kind, width, height });
       }
       setStatus("Sharing…");
-      const res = await createPost({ body, media });
+      const res = await createPost({ body, media, challenge: Boolean(challengePrompt) });
       if (res.error) throw new Error(res.error);
-      router.push("/home");
+      router.push(challengePrompt ? "/games" : "/home");
       router.refresh();
     } catch (e) {
       setStatus(null);
@@ -116,13 +130,25 @@ export function Composer({ familyId, familyName, myName }: { familyId: string; f
   return (
     <main className="flex min-h-dvh flex-col">
       <header className="flex items-center gap-2 px-3 pb-2 pt-4">
-        <Link href="/home" aria-label="Back to home" className="flex h-12 w-12 items-center justify-center rounded-full">
+        <Link
+          href={challengePrompt ? "/games" : "/home"}
+          aria-label="Back"
+          className="flex h-12 w-12 items-center justify-center rounded-full"
+        >
           <BackIcon />
         </Link>
-        <h1 className="flex-1 font-display text-[22px] font-semibold">Share with {familyName}</h1>
+        <h1 className="flex-1 font-display text-[22px] font-semibold">
+          {challengePrompt ? "Enter the photo challenge" : `Share with ${familyName}`}
+        </h1>
       </header>
 
       <div className="flex flex-col gap-4 px-4">
+        {challengePrompt && (
+          <div className="rounded-[22px] bg-ember p-4 text-white">
+            <p className="text-[13px] font-extrabold uppercase tracking-wider">This week&rsquo;s challenge</p>
+            <p className="font-display text-[24px] font-semibold leading-tight">{challengePrompt}</p>
+          </div>
+        )}
         <label htmlFor="body" className="sr-only">
           What&rsquo;s happening?
         </label>
@@ -133,7 +159,7 @@ export function Composer({ familyId, familyName, myName }: { familyId: string; f
           maxLength={4000}
           rows={4}
           disabled={busy}
-          placeholder={`What's new, ${myName.split(" ")[0]}?`}
+          placeholder={challengePrompt ? "Add a caption (optional)" : `What's new, ${myName.split(" ")[0]}?`}
           className="w-full resize-none rounded-[22px] border-[1.5px] border-line bg-white p-4 text-[18px] focus:border-ember focus:outline-none"
         />
 
@@ -184,7 +210,7 @@ export function Composer({ familyId, familyName, myName }: { familyId: string; f
         )}
 
         <button type="button" onClick={onShare} disabled={busy} className={`${btnPrimary} disabled:opacity-60`}>
-          {status ?? "Share with the family"}
+          {status ?? (challengePrompt ? "Enter my photo" : "Share with the family")}
         </button>
         <p className="text-center text-[14px] text-muted">Only members of {familyName} can see this.</p>
       </div>

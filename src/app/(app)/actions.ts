@@ -5,21 +5,30 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
 import { friendlyError } from "@/lib/format";
+import { challengeWeeks } from "@/lib/challenge";
 
 // ---------- Feed ----------
 
 export type NewMedia = { path: string; kind: "image" | "video"; width?: number; height?: number };
 
-export async function createPost(input: { body: string; media: NewMedia[] }): Promise<{ error?: string }> {
+export async function createPost(input: { body: string; media: NewMedia[]; challenge?: boolean }): Promise<{ error?: string }> {
   const { family, me } = await requireFamily();
   const body = input.body.trim().slice(0, 4000);
   const media = input.media.filter((m) => m.path.startsWith(`${family.id}/`)).slice(0, 10);
   if (!body && media.length === 0) return { error: "Add a photo, a video or a few words first." };
+  if (input.challenge && media.length === 0) return { error: "Add a photo for the challenge first." };
+  const week = input.challenge ? challengeWeeks().current : null;
 
   const supabase = await createClient();
   const { data: post, error } = await supabase
     .from("posts")
-    .insert({ family_id: family.id, author_id: me.id, body })
+    .insert({
+      family_id: family.id,
+      author_id: me.id,
+      body,
+      challenge_week: week?.key ?? null,
+      challenge_prompt: week?.prompt ?? null,
+    })
     .select("id")
     .single();
   if (error || !post) return { error: friendlyError(error?.message) };
@@ -39,7 +48,28 @@ export async function createPost(input: { body: string; media: NewMedia[] }): Pr
     if (mediaError) return { error: friendlyError(mediaError.message) };
   }
   revalidatePath("/home");
+  if (week) revalidatePath("/games");
   return {};
+}
+
+/** Vote for a photo challenge entry (tap again to take the vote back). */
+export async function castVote(formData: FormData) {
+  const { family, me } = await requireFamily();
+  const postId = String(formData.get("postId"));
+  const week = challengeWeeks().current.key;
+  const supabase = await createClient();
+  const { data: existing } = await supabase
+    .from("challenge_votes")
+    .select("post_id")
+    .eq("family_id", family.id)
+    .eq("week", week)
+    .eq("voter_id", me.id)
+    .maybeSingle();
+  await supabase.from("challenge_votes").delete().eq("family_id", family.id).eq("week", week).eq("voter_id", me.id);
+  if (existing?.post_id !== postId) {
+    await supabase.from("challenge_votes").insert({ family_id: family.id, week, voter_id: me.id, post_id: postId });
+  }
+  revalidatePath("/games");
 }
 
 export async function toggleHeart(formData: FormData) {

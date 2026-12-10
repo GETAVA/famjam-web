@@ -9,6 +9,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import type { Member, Post } from "@/lib/types";
 import { PostCard } from "./PostCard";
+import { challengeWeeks } from "@/lib/challenge";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -22,7 +23,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const { data } = await supabase
     .from("posts")
     .select(
-      "id, family_id, author_id, body, created_at, post_media(id, storage_path, kind, width, height, position), comments(id, author_id, body, created_at), hearts(member_id)",
+      "id, family_id, author_id, body, created_at, challenge_week, challenge_prompt, post_media(id, storage_path, kind, width, height, position), comments(id, author_id, body, created_at), hearts(member_id)",
     )
     .eq("family_id", family.id)
     .order("created_at", { ascending: false })
@@ -44,6 +45,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const adults = members.filter((m) => m.role !== "kid");
   const meFull = byId.get(me.id);
+  const week = challengeWeeks().current;
+  const { data: myEntry } = await supabase
+    .from("posts")
+    .select("id")
+    .eq("family_id", family.id)
+    .eq("author_id", me.id)
+    .eq("challenge_week", week.key)
+    .limit(1);
+  const enteredChallenge = (myEntry ?? []).length > 0;
   const needsPicture = !me.avatar_path && !me.avatar_icon;
 
   return (
@@ -95,6 +105,16 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
               <span className="text-[15px] text-muted">So the family can spot you at a glance.</span>
             </span>
             <span className="font-extrabold text-ember">Add</span>
+          </Link>
+        )}
+
+        {!enteredChallenge && (
+          <Link href="/games" className="flex items-center gap-3 rounded-[22px] bg-ember p-4 text-white">
+            <span className="min-w-0 flex-1">
+              <span className="block text-[13px] font-extrabold uppercase tracking-wider">This week&rsquo;s photo challenge</span>
+              <span className="block truncate font-display text-[21px] font-semibold">{week.prompt}</span>
+            </span>
+            <span className="shrink-0 rounded-full bg-white px-4 py-2 font-extrabold text-ember">Play</span>
           </Link>
         )}
 

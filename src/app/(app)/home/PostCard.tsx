@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { ChatIcon, HeartIcon, SendIcon } from "@/components/Icons";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -44,6 +45,11 @@ export function PostCard({ post, members, me }: Props) {
         )}
       </header>
 
+      {post.challenge_prompt && (
+        <Link href="/games" className="self-start rounded-full bg-peach px-3 py-1 text-[14px] font-extrabold text-lid-soft">
+          Photo challenge: {post.challenge_prompt}
+        </Link>
+      )}
       {post.body && <p className="whitespace-pre-wrap text-[17px] leading-relaxed">{post.body}</p>}
 
       {post.post_media.length > 0 && (

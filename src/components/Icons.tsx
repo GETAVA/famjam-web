@@ -46,3 +46,15 @@ export const CloseIcon = ({ size = 22, className }: P) => (
 export const BackIcon = ({ size = 24, className }: P) => (
   <svg {...base(size, className)}><path d="M15 5l-7 7 7 7" /></svg>
 );
+export const DiceIcon = ({ size = 26, className }: P) => (
+  <svg {...base(size, className)}>
+    <rect x="4" y="4" width="16" height="16" rx="3" />
+    <circle cx="9" cy="9" r="1.2" fill="currentColor" /><circle cx="15" cy="9" r="1.2" fill="currentColor" />
+    <circle cx="9" cy="15" r="1.2" fill="currentColor" /><circle cx="15" cy="15" r="1.2" fill="currentColor" />
+  </svg>
+);
+export const TrophyIcon = ({ size = 22, className }: P) => (
+  <svg {...base(size, className)}>
+    <path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8 20h8M10 17h4" />
+  </svg>
+);

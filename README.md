@@ -63,6 +63,11 @@ messages, invites, kid profiles, plan changes). Never the content of photos, pos
 People add a photo or pick an icon + color from the Family tab (Edit next to their name);
 parents can do the same for kid profiles. Photos are stored privately in each family's folder.
 
+### Weekly photo challenge (Games tab)
+**SQL Editor → New query**: paste and run `supabase/migrations/20261213000000_photo_challenge.sql`.
+A new prompt every Monday (Central time, list in `src/lib/challenge.ts`); one entry per person,
+one vote per person per week (not for yourself); last week's winner is shown on the Games tab.
+
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).
 2. **Settings → Environment Variables** (Production, Preview and Development):
