@@ -30,6 +30,8 @@ export function friendlyError(message: string | undefined): string {
   if (!message) return "Something went wrong. Please try again.";
   if (message.includes("FAMILY_FULL"))
     return "This family is full on the free plan. Ask the family admin to make room.";
+  if (message.includes("FAMILY_LIMIT"))
+    return "Free accounts can be part of 2 families. Become an Unlimited member to join more.";
   if (message.includes("INVITE_NOT_FOUND")) return "That invite link isn't working anymore. Ask for a new one.";
   if (message.includes("NOT_SIGNED_IN")) return "Please sign in first.";
   if (message.includes("NOT_ADMIN")) return "Only the family admin can do that.";

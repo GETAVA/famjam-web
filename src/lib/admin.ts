@@ -138,13 +138,14 @@ export async function loadReports(p: ReportParams) {
   await requireAppAdmin();
   const supabase = await createClient();
   const range = { p_from: p.from.toISOString(), p_to: p.to.toISOString() };
-  const [overview, signups, breakdown, time, features, retention] = await Promise.all([
+  const [overview, signups, breakdown, time, features, retention, unlimited] = await Promise.all([
     supabase.rpc("admin_overview", range),
     supabase.rpc("admin_signups", { ...range, p_grain: p.grain }),
     supabase.rpc("admin_breakdown", { ...range, p_dim: p.dim }),
     supabase.rpc("admin_time_of_day", range),
     supabase.rpc("admin_feature_totals", range),
     supabase.rpc("admin_retention", { p_weeks: 8 }),
+    supabase.rpc("admin_unlimited_summary", range),
   ]);
   const error = [overview, signups, breakdown, time, features, retention].find((r) => r.error)?.error;
   return {
@@ -155,6 +156,7 @@ export async function loadReports(p: ReportParams) {
     time: (time.data ?? []) as TimeCell[],
     features: (features.data ?? []) as FeatureRow[],
     retention: (retention.data ?? []) as RetentionRow[],
+    unlimited: (unlimited.data ?? {}) as Record<string, number>,
   };
 }
 
@@ -182,4 +184,5 @@ export const FEATURE_LABELS: Record<string, string> = {
   plan_changed: "Plan changes",
   locked_feature_tapped: "Taps on paid features",
   upgrade_viewed: "Viewed upgrade options",
+  unlimited_requested: "Asked for Unlimited",
 };

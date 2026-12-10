@@ -35,6 +35,7 @@ export async function GET(request: NextRequest) {
         .filter(([k]) => k !== "plans")
         .map(([k, v]) => [k, v as number]),
       ...Object.entries(r.overview.plans ?? {}).map(([plan, count]) => [`families_on_${plan}`, count]),
+      ...Object.entries(r.unlimited ?? {}).map(([k, v]) => [k, v]),
     ],
     signups: async () => [["Period start", "New sign-ups", "Running total"], ...r.signups.map((s) => [s.period, s.signups, s.cumulative])],
     demographics: async () => {

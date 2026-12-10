@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { JarLogo } from "@/components/JarLogo";
-import { getMemberships, getUser } from "@/lib/family";
+import { getAllowance, getMemberships, getUser } from "@/lib/family";
 import { requireProfile } from "@/lib/profile";
 import { CreateFamilyForm } from "./CreateFamilyForm";
 import { signOut } from "../login/actions";
@@ -17,6 +17,7 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
   const memberships = await getMemberships();
   const startingAnother = memberships.length > 0;
   if (startingAnother && another !== "1") redirect("/home");
+  if (startingAnother && (await getAllowance()).atLimit) redirect("/unlimited?reason=start");
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-5 py-10">

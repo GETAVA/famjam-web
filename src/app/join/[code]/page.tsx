@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { JarLogo, Wordmark } from "@/components/JarLogo";
 import { btnPrimary } from "@/components/ui";
 import { createClient } from "@/lib/supabase/server";
-import { getMemberships, getUser } from "@/lib/family";
+import { getAllowance, getMemberships, getUser } from "@/lib/family";
 import { requireProfile } from "@/lib/profile";
 import { JoinForm } from "./JoinForm";
 
@@ -27,6 +27,9 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
 
   if (invite?.already_member) redirect(`/switch/${invite.family_id}`);
   if (user && invite) await requireProfile(`/join/${code}`);
+  if (user && invite && (await getAllowance()).atLimit) {
+    redirect(`/unlimited?reason=join&next=${encodeURIComponent(`/join/${code}`)}`);
+  }
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-5 py-10">

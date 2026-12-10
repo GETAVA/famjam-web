@@ -48,6 +48,16 @@ What's tracked: sign-ups, About-you answers, approximate state (from the network
 installs, visit length, screens opened, and each action type (posts, photos, videos, comments, hearts,
 messages, invites, kid profiles, plan changes). Never the content of photos, posts or messages.
 
+### Family limits (2 free, then Unlimited)
+1. **SQL Editor → New query**: paste and run `supabase/migrations/20261211000000_family_limits.sql`.
+2. Everyone can be in 2 families for free (started or joined). A third shows the Unlimited screen,
+   which records interest until payments are built. To give someone Unlimited by hand:
+   ```sql
+   insert into public.account_plans (user_id, plan)
+   select id, 'unlimited' from auth.users where email = 'person@example.com'
+   on conflict (user_id) do update set plan = 'unlimited', updated_at = now();
+   ```
+
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).
 2. **Settings → Environment Variables** (Production, Preview and Development):

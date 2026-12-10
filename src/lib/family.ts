@@ -76,3 +76,13 @@ export async function setActiveFamilyCookie(familyId: string) {
 export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
+
+export type Allowance = { families: number; limit: number | null; plan: "free" | "unlimited" };
+
+/** How many families the person is in, and whether they can add another. */
+export const getAllowance = cache(async (): Promise<Allowance & { atLimit: boolean }> => {
+  const supabase = await createClient();
+  const { data } = await supabase.rpc("my_family_allowance");
+  const a = (data ?? { families: 0, limit: 2, plan: "free" }) as Allowance;
+  return { ...a, atLimit: a.limit !== null && a.families >= a.limit };
+});

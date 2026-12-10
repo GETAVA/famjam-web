@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { SubmitButton } from "@/components/SubmitButton";
 import { btnSoft, card } from "@/components/ui";
-import { getFamilyMembers, requireFamily, siteUrl } from "@/lib/family";
+import { getAllowance, getFamilyMembers, requireFamily, siteUrl } from "@/lib/family";
 import { isAppAdmin } from "@/lib/admin";
 import type { Member } from "@/lib/types";
 import { signOut } from "../../login/actions";
@@ -24,6 +24,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const isAdmin = me.role === "admin";
   const inviteLink = `${siteUrl()}/join/${family.invite_code}`;
   const showAdmin = await isAppAdmin();
+  const allowance = await getAllowance();
   const nameOf = (id: string | null) => members.find((m) => m.id === id)?.display_name;
 
   function Row({ m }: { m: Member }) {
@@ -113,11 +114,16 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               ))}
             </ul>
           )}
-          <Link href="/welcome?another=1" className={`${btnSoft} mt-3 w-full`}>
+          <Link
+            href={allowance.atLimit ? "/unlimited?reason=start" : "/welcome?another=1"}
+            className={`${btnSoft} mt-3 w-full`}
+          >
             + Start another family
           </Link>
           <p className="mt-2 text-[14px] text-muted">
-            For example, your side and your spouse&rsquo;s side. Each family is its own private space.
+            {allowance.plan === "unlimited"
+              ? "You're an Unlimited member — start or join as many families as you like."
+              : `Free accounts can be part of 2 families (you're in ${allowance.families}). For example, your side and your spouse’s side.`}
           </p>
         </section>
 

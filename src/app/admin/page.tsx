@@ -353,14 +353,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         </Section>
 
         {/* ---------- Plans ---------- */}
-        <Section title="Plans & upgrades" note="Paid plans aren't switched on yet. Upgrades and taps on paid features will show here once billing launches.">
+        <Section title="Plans & upgrades" note="Paid plans aren't switched on yet. Family plans and Unlimited requests show demand before billing launches.">
           <GroupBars
             unit="families"
             rows={["free", "plus", "premium"].map((p) => ({ label: p[0]!.toUpperCase() + p.slice(1), value: o.plans?.[p] ?? 0 }))}
           />
           <p className="mt-4 text-[15px]">
-            Upgrades in this period: <b className="tabular-nums">{fmt(n("upgrades"))}</b>
+            Family plan upgrades in this period: <b className="tabular-nums">{fmt(n("upgrades"))}</b>
           </p>
+          <h3 className="mb-2 mt-5 text-[15px] font-extrabold uppercase tracking-wide text-muted">Unlimited members</h3>
+          <dl className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-[15px] tabular-nums">
+            <dt>Unlimited members</dt><dd className="text-right font-bold">{fmt(r.unlimited.unlimited_members)}</dd>
+            <dt>People in 2+ families</dt><dd className="text-right font-bold">{fmt(r.unlimited.people_at_limit)}</dd>
+            <dt>Hit the 2-family limit</dt><dd className="text-right font-bold">{fmt(r.unlimited.limit_hits)}</dd>
+            <dt>Asked for Unlimited</dt><dd className="text-right font-bold">{fmt(r.unlimited.requesters)} people</dd>
+          </dl>
         </Section>
       </div>
 
