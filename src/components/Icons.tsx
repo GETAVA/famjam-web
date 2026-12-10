@@ -58,3 +58,11 @@ export const TrophyIcon = ({ size = 22, className }: P) => (
     <path d="M8 4h8v5a4 4 0 0 1-8 0z" /><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4" /><path d="M12 13v4M8 20h8M10 17h4" />
   </svg>
 );
+export const PhotoIcon = ({ size = 26, className }: P) => (
+  <svg {...base(size, className)}>
+    <rect x="3" y="5" width="18" height="14" rx="2" /><circle cx="9" cy="10" r="1.6" /><path d="M21 16l-5-5-8 8" />
+  </svg>
+);
+export const PlayIcon = ({ size = 18, className }: P) => (
+  <svg {...base(size, className)} fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
+);

@@ -52,6 +52,46 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
   return {};
 }
 
+/** Share an "on this day" memory to the feed again, as a new post by the person sharing it. */
+export async function shareMemory(formData: FormData) {
+  const { family, me } = await requireFamily();
+  const postId = String(formData.get("postId"));
+  const years = Math.max(1, Number(formData.get("years")) || 1);
+  const supabase = await createClient();
+  // Privacy rules only return media from this person's own families; the family check keeps it to this one.
+  const { data: media } = await supabase
+    .from("post_media")
+    .select("storage_path, kind, width, height, position")
+    .eq("post_id", postId)
+    .eq("family_id", family.id)
+    .order("position", { ascending: true });
+  if (!media?.length) return;
+
+  const { data: post, error } = await supabase
+    .from("posts")
+    .insert({
+      family_id: family.id,
+      author_id: me.id,
+      body: `On this day, ${years} ${years === 1 ? "year" : "years"} ago`,
+    })
+    .select("id")
+    .single();
+  if (error || !post) return;
+  await supabase.from("post_media").insert(
+    media.map((m, i) => ({
+      post_id: post.id,
+      family_id: family.id,
+      storage_path: m.storage_path,
+      kind: m.kind,
+      width: m.width,
+      height: m.height,
+      position: i,
+    })),
+  );
+  revalidatePath("/home");
+  redirect("/home");
+}
+
 /** Vote for a photo challenge entry (tap again to take the vote back). */
 export async function castVote(formData: FormData) {
   const { family, me } = await requireFamily();
