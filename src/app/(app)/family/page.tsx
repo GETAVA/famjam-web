@@ -153,6 +153,10 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               </SubmitButton>
             </form>
           )}
+          <span className="flex gap-4 pt-1 text-[14px]">
+            <Link href="/privacy" className="font-bold text-muted underline underline-offset-4">Privacy</Link>
+            <Link href="/terms" className="font-bold text-muted underline underline-offset-4">Terms</Link>
+          </span>
           <form action={signOut}>
             <SubmitButton className="min-h-11 font-bold text-muted underline underline-offset-4" pendingText="Signing out…">
               Sign out

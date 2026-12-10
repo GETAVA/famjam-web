@@ -47,6 +47,10 @@ export default async function Landing() {
         <p className="text-center text-[15px] text-muted">
           Got invited? Just tap the link in your text message.
         </p>
+        <p className="flex justify-center gap-4 pt-2 text-[14px] font-bold text-muted">
+          <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
+          <Link href="/terms" className="underline underline-offset-4">Terms</Link>
+        </p>
       </div>
     </main>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
 import { loginAction, type LoginState } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
@@ -85,6 +86,11 @@ export function LoginForm({ next, linkError }: { next: string; linkError: boolea
         Email me a sign-in link
       </SubmitButton>
       <p className="text-[15px] text-muted">No password needed. We&rsquo;ll email you a link to tap.</p>
+      <p className="text-[14px] text-muted">
+        By continuing, you agree to FamJam&rsquo;s{" "}
+        <Link href="/terms" className="font-bold text-ember underline underline-offset-2">Terms of Use</Link> and{" "}
+        <Link href="/privacy" className="font-bold text-ember underline underline-offset-2">Privacy Policy</Link>.
+      </p>
     </form>
   );
 }

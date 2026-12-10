@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
 
 // Pages anyone can open without signing in.
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/join"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/join", "/privacy", "/terms"];
 
 function isPublic(path: string) {
   return PUBLIC_PATHS.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(`${p}/`)));

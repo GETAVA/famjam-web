@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { JarLogo } from "@/components/JarLogo";
 import { getUser } from "@/lib/family";
@@ -24,7 +25,8 @@ export default async function AboutYouPage({ searchParams }: { searchParams: Pro
         </div>
       </div>
       <p className="rounded-2xl bg-peach px-4 py-3 text-[15px]">
-        Your answers help us make FamJam better. They&rsquo;re never shown to your family or anyone else.
+        Your answers help us make FamJam better. They&rsquo;re never shown to your family or anyone else.{" "}
+        <Link href="/privacy" className="font-bold text-ember underline underline-offset-2">How we use them</Link>
       </p>
       <AboutYouForm next={target} />
     </main>
