@@ -32,7 +32,7 @@ export default function TermsPage() {
           <li>Only invite people you know. Anyone with your family&rsquo;s invite link can ask to join, so share it privately.</li>
           <li>Everything shared in a family can be seen by everyone in that family.</li>
           <li>
-            Free accounts can be part of up to 2 families, and free families can have up to 10 members (including kid
+            Free accounts can be part of up to 2 families, and free families can have up to 15 members (including kid
             profiles).
           </li>
         </ul>

@@ -8,7 +8,7 @@ that families can add to their phone's home screen.
 ## What's in this version
 
 - Email magic-link sign-in (plus a typed code for people who open the email on another device)
-- Create a family, invite by text message (`joinfamjam.com/join/<code>`), up to 10 members on Free
+- Create a family, invite by text message (`joinfamjam.com/join/<code>`), up to 15 members on Free
 - Kid profiles managed by a parent (kids don't log in)
 - Home feed: photo/video posts, hearts, comments
 - Live family chat
@@ -67,6 +67,10 @@ parents can do the same for kid profiles. Photos are stored privately in each fa
 **SQL Editor → New query**: paste and run `supabase/migrations/20261213000000_photo_challenge.sql`.
 A new prompt every Monday (Central time, list in `src/lib/challenge.ts`); one entry per person,
 one vote per person per week (not for yourself); last week's winner is shown on the Games tab.
+
+### Free member limit (15)
+**SQL Editor → New query**: paste and run `supabase/migrations/20261214000000_free_member_limit_15.sql`.
+Free families can have up to 15 members, kid profiles included.
 
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).
