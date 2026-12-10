@@ -17,6 +17,9 @@ export type Member = {
   role: Role;
   managed_by: string | null;
   avatar_color: string;
+  avatar_path: string | null;
+  avatar_icon: string | null;
+  avatar_url?: string | null;
   created_at: string;
 };
 

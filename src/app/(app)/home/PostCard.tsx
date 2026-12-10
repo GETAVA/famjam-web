@@ -20,7 +20,7 @@ export function PostCard({ post, members, me }: Props) {
   return (
     <article className={`${card} flex flex-col gap-3`}>
       <header className="flex items-center gap-3">
-        <Avatar name={authorName} color={author?.avatar_color ?? "#7A4B35"} />
+        <Avatar name={authorName} color={author?.avatar_color ?? "#7A4B35"} url={author?.avatar_url} icon={author?.avatar_icon} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-extrabold">
             {authorName}
@@ -112,7 +112,7 @@ export function PostCard({ post, members, me }: Props) {
             const who = members.get(c.author_id);
             return (
               <li key={c.id} className="flex gap-2.5 rounded-2xl bg-cream p-3">
-                <Avatar name={who?.display_name ?? "?"} color={who?.avatar_color ?? "#7A4B35"} size={34} />
+                <Avatar name={who?.display_name ?? "?"} color={who?.avatar_color ?? "#7A4B35"} url={who?.avatar_url} icon={who?.avatar_icon} size={34} />
                 <p className="min-w-0 text-[16px] leading-snug">
                   <b>{who?.display_name ?? "Former member"}</b>{" "}
                   <span className="text-[13px] text-muted">{timeAgo(c.created_at)}</span>

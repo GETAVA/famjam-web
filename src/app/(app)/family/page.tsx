@@ -30,13 +30,14 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   function Row({ m }: { m: Member }) {
     const canRemove =
       m.id !== me.id && (isAdmin || (m.role === "kid" && m.managed_by === me.id));
+    const canEdit = m.id === me.id || (m.role === "kid" && m.managed_by === me.id);
     const sub =
       m.role === "kid"
         ? [m.relationship, nameOf(m.managed_by) && `managed by ${nameOf(m.managed_by)}`].filter(Boolean).join(" · ")
         : [m.relationship, m.role === "admin" && "family admin"].filter(Boolean).join(" · ");
     return (
       <li className="flex items-center gap-3 border-t border-[#F8E8DC] py-2.5 first:border-t-0">
-        <Avatar name={m.display_name} color={m.avatar_color} />
+        <Avatar name={m.display_name} color={m.avatar_color} url={m.avatar_url} icon={m.avatar_icon} />
         <div className="min-w-0 flex-1">
           <p className="truncate text-[17px] font-extrabold">
             {m.display_name}
@@ -44,6 +45,11 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           </p>
           {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}
         </div>
+        {canEdit && (
+          <Link href={`/profile?member=${m.id}`} className="flex min-h-11 items-center px-2 text-[14px] font-extrabold text-ember">
+            Edit
+          </Link>
+        )}
         {canRemove && (
           <form action={removeMember}>
             <input type="hidden" name="memberId" value={m.id} />

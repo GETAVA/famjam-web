@@ -6,7 +6,7 @@ import { SendIcon } from "@/components/Icons";
 import { getBrowserClient } from "@/lib/supabase/client";
 import type { Message } from "@/lib/types";
 
-type MemberLite = { id: string; name: string; color: string };
+type MemberLite = { id: string; name: string; color: string; url: string | null; icon: string | null };
 
 function dayLabel(iso: string) {
   const d = new Date(iso);
@@ -118,7 +118,7 @@ export function ChatRoom({
                 </div>
               ) : (
                 <div className="flex max-w-[85%] items-end gap-2">
-                  <Avatar name={who?.name ?? "?"} color={who?.color ?? "#7A4B35"} size={34} />
+                  <Avatar name={who?.name ?? "?"} color={who?.color ?? "#7A4B35"} url={who?.url} icon={who?.icon} size={34} />
                   <div className="min-w-0">
                     <p className="mb-0.5 ml-1 text-[13px] font-extrabold text-muted">
                       {who?.name ?? "Former member"} · {clock(m.created_at)}

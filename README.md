@@ -58,6 +58,11 @@ messages, invites, kid profiles, plan changes). Never the content of photos, pos
    on conflict (user_id) do update set plan = 'unlimited', updated_at = now();
    ```
 
+### Profile photos & icons
+**SQL Editor → New query**: paste and run `supabase/migrations/20261212000000_avatars.sql`.
+People add a photo or pick an icon + color from the Family tab (Edit next to their name);
+parents can do the same for kid profiles. Photos are stored privately in each family's folder.
+
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).
 2. **Settings → Environment Variables** (Production, Preview and Development):

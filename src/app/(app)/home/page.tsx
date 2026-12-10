@@ -43,6 +43,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   }
 
   const adults = members.filter((m) => m.role !== "kid");
+  const meFull = byId.get(me.id);
+  const needsPicture = !me.avatar_path && !me.avatar_icon;
 
   return (
     <main>
@@ -71,7 +73,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="-mx-1 flex gap-4 overflow-x-auto px-1 pb-1 pt-1">
           {adults.slice(0, 8).map((m) => (
             <div key={m.id} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
-              <Avatar name={m.display_name} color={m.avatar_color} size={56} />
+              <Avatar name={m.display_name} color={m.avatar_color} url={m.avatar_url} icon={m.avatar_icon} size={56} />
               <span className="w-full truncate text-center text-[13px] font-bold">
                 {m.id === me.id ? "You" : m.display_name.split(" ")[0]}
               </span>
@@ -85,8 +87,19 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           </Link>
         </div>
 
+        {needsPicture && (
+          <Link href={`/profile?member=${me.id}`} className="flex items-center gap-3 rounded-[22px] bg-peach p-4">
+            <Avatar name={me.display_name} color={me.avatar_color} size={48} />
+            <span className="flex-1">
+              <b className="block">Add your photo</b>
+              <span className="text-[15px] text-muted">So the family can spot you at a glance.</span>
+            </span>
+            <span className="font-extrabold text-ember">Add</span>
+          </Link>
+        )}
+
         <Link href="/post/new" className={`${card} flex items-center gap-3`}>
-          <Avatar name={me.display_name} color={me.avatar_color} size={42} />
+          <Avatar name={me.display_name} color={me.avatar_color} url={meFull?.avatar_url} icon={me.avatar_icon} size={42} />
           <span className="flex min-h-12 flex-1 items-center rounded-full border-[1.5px] border-line bg-cream px-4 font-semibold text-muted">
             Share with the family…
           </span>

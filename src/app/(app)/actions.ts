@@ -117,3 +117,43 @@ export async function leaveFamily() {
   await supabase.from("family_members").delete().eq("id", me.id);
   redirect("/home");
 }
+
+// ---------- Profile picture / icon ----------
+
+export type ProfileTarget = { memberId: string; avatarPath?: string | null };
+
+export async function saveProfile(input: {
+  editedMemberId: string;
+  displayName: string;
+  relationship: string;
+  icon: string | null;
+  color: string;
+  targets: ProfileTarget[];
+}): Promise<{ error?: string }> {
+  const { me, memberships } = await requireFamily();
+  const { AVATAR_COLORS, AVATAR_ICONS } = await import("@/components/AvatarIcons");
+  const icon = input.icon && (AVATAR_ICONS as readonly string[]).includes(input.icon) ? input.icon : null;
+  const color = AVATAR_COLORS.includes(input.color) ? input.color : me.avatar_color;
+  const name = input.displayName.trim().slice(0, 60);
+  if (!name) return { error: "Please enter a name." };
+
+  // Only the edited profile, or the person's own profiles in their other families.
+  const allowed = new Set([input.editedMemberId, ...memberships.map((m) => m.id)]);
+  const targets = input.targets.filter((t) => allowed.has(t.memberId));
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("family_members")
+    .update({ display_name: name, relationship: input.relationship.trim().slice(0, 40) || null })
+    .eq("id", input.editedMemberId);
+  if (error) return { error: friendlyError(error.message) };
+
+  for (const t of targets) {
+    const changes: Record<string, string | null> = { avatar_icon: icon, avatar_color: color };
+    if (t.avatarPath !== undefined) changes.avatar_path = t.avatarPath;
+    const { error: e } = await supabase.from("family_members").update(changes).eq("id", t.memberId);
+    if (e) return { error: friendlyError(e.message) };
+  }
+  revalidatePath("/", "layout");
+  return {};
+}

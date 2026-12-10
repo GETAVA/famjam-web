@@ -3,6 +3,7 @@ import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "./supabase/server";
+import { MEDIA_BUCKET } from "./supabase/env";
 import type { Family, Member, Membership } from "./types";
 
 export const ACTIVE_FAMILY_COOKIE = "fj_family";
@@ -59,6 +60,13 @@ export const getFamilyMembers = cache(async (familyId: string): Promise<Member[]
     .eq("family_id", familyId)
     .order("created_at", { ascending: true });
   const members = (data ?? []) as Member[];
+  // Profile photos are private: make short-lived links for this page view.
+  const paths = members.map((m) => m.avatar_path).filter((p): p is string => Boolean(p));
+  if (paths.length) {
+    const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 60 * 60 * 6);
+    const urls = new Map((signed ?? []).filter((s) => s.path && s.signedUrl).map((s) => [s.path!, s.signedUrl]));
+    members.forEach((m) => (m.avatar_url = m.avatar_path ? (urls.get(m.avatar_path) ?? null) : null));
+  }
   return [...members.filter((m) => m.role !== "kid"), ...members.filter((m) => m.role === "kid")];
 });
 
