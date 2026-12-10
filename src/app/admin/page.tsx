@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { JarLogo } from "@/components/JarLogo";
 import { labelFor } from "@/lib/demographics";
+import { sourceLabel } from "@/lib/attribution";
 import {
   DIMENSIONS,
   FEATURE_LABELS,
@@ -113,6 +114,20 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const peakHour = byHour.indexOf(Math.max(...byHour));
   const cellMax = Math.max(0, ...r.time.map((c) => c.events));
   const colMax = (key: keyof BreakdownRow) => Math.max(0, ...r.breakdown.map((row) => Number(row[key] ?? 0)));
+
+  // Sign-up sources: totals per source, and per tagged campaign/video
+  const srcTotals = new Map<string, { visits: number; signups: number; in_family: number; came_back: number }>();
+  for (const row of r.sources) {
+    const cur = srcTotals.get(row.source) ?? { visits: 0, signups: 0, in_family: 0, came_back: 0 };
+    cur.visits += row.visits;
+    cur.signups += row.signups;
+    cur.in_family += row.in_family;
+    cur.came_back += row.came_back;
+    srcTotals.set(row.source, cur);
+  }
+  const sourceRows = [...srcTotals.entries()].sort((a, b) => b[1].signups - a[1].signups || b[1].visits - a[1].visits);
+  const campaignRows = r.sources.filter((x) => x.campaign);
+  const pct = (a: number, b: number) => (b ? `${Math.round((a / b) * 100)}%` : "—");
 
   const generated = new Date().toLocaleString("en-US", { timeZone: REPORT_TZ, dateStyle: "medium", timeStyle: "short" });
 
@@ -228,6 +243,82 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </table>
         </details>
+      </Section>
+
+      {/* ---------- Sources ---------- */}
+      <Section
+        title="Where sign-ups come from"
+        note="Tag every link you post: joinfamjam.com/?src=tiktok (or instagram, facebook), and add &c= for the video, e.g. &c=whatis. Visits count each browser once per link. Family invite = joined from someone's invite link."
+        actions={<CsvLink report="sources" query={params.query} />}
+      >
+        {r.sourcesError ? (
+          <p className="rounded-2xl bg-peach p-4 font-bold">
+            Not set up yet: run supabase/migrations/20261215000000_signup_sources.sql in the Supabase SQL Editor.
+          </p>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-[1fr_1.3fr]">
+            <div>
+              <h3 className="mb-2 text-[15px] font-extrabold uppercase tracking-wide text-muted">Sign-ups by source</h3>
+              <GroupBars rows={sourceRows.map(([k, v]) => ({ label: sourceLabel(k), value: v.signups }))} />
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[460px] text-[14px] tabular-nums">
+                <thead>
+                  <tr className="text-left text-muted">
+                    <th className="py-1">Source</th>
+                    <th className="text-right">Link visits</th>
+                    <th className="text-right">Sign-ups</th>
+                    <th className="text-right">Visit → sign-up</th>
+                    <th className="text-right">In a family</th>
+                    <th className="text-right">Came back</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {sourceRows.length === 0 && (
+                    <tr><td colSpan={6} className="py-2 text-muted">No sign-ups or tagged visits in this period.</td></tr>
+                  )}
+                  {sourceRows.map(([k, v]) => (
+                    <tr key={k} className="border-t border-line">
+                      <td className="py-1.5 font-bold">{sourceLabel(k)}</td>
+                      <td className="text-right">{v.visits ? fmt(v.visits) : "—"}</td>
+                      <td className="text-right">{fmt(v.signups)}</td>
+                      <td className="text-right">{v.visits ? pct(v.signups, v.visits) : "—"}</td>
+                      <td className="text-right">{pct(v.in_family, v.signups)}</td>
+                      <td className="text-right">{pct(v.came_back, v.signups)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              {campaignRows.length > 0 && (
+                <>
+                  <h3 className="mb-1 mt-5 text-[15px] font-extrabold uppercase tracking-wide text-muted">By post or video</h3>
+                  <table className="w-full min-w-[460px] text-[14px] tabular-nums">
+                    <thead>
+                      <tr className="text-left text-muted">
+                        <th className="py-1">Source</th><th>Tag</th>
+                        <th className="text-right">Link visits</th><th className="text-right">Sign-ups</th><th className="text-right">Visit → sign-up</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {campaignRows.map((x) => (
+                        <tr key={`${x.source}-${x.campaign}`} className="border-t border-line">
+                          <td className="py-1.5 font-bold">{sourceLabel(x.source)}</td>
+                          <td>{x.campaign}</td>
+                          <td className="text-right">{fmt(x.visits)}</td>
+                          <td className="text-right">{fmt(x.signups)}</td>
+                          <td className="text-right">{pct(x.signups, x.visits)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </>
+              )}
+              <p className="mt-3 text-[13px] text-muted">
+                &ldquo;In a family&rdquo; = started or joined one. &ldquo;Came back&rdquo; = opened FamJam again a day or more after signing up.
+              </p>
+            </div>
+          </div>
+        )}
       </Section>
 
       {/* ---------- Demographics ---------- */}

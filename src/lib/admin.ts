@@ -132,13 +132,14 @@ export type BreakdownRow = {
 };
 export type TimeCell = { dow: number; hour: number; events: number };
 export type FeatureRow = { feature: string; total: number; people: number };
+export type SourceRow = { source: string; campaign: string; visits: number; signups: number; in_family: number; came_back: number };
 export type RetentionRow = { cohort: string; size: number; weeks_elapsed: number; w1: number; w2: number; w3: number; w4: number };
 
 export async function loadReports(p: ReportParams) {
   await requireAppAdmin();
   const supabase = await createClient();
   const range = { p_from: p.from.toISOString(), p_to: p.to.toISOString() };
-  const [overview, signups, breakdown, time, features, retention, unlimited] = await Promise.all([
+  const [overview, signups, breakdown, time, features, retention, unlimited, sources] = await Promise.all([
     supabase.rpc("admin_overview", range),
     supabase.rpc("admin_signups", { ...range, p_grain: p.grain }),
     supabase.rpc("admin_breakdown", { ...range, p_dim: p.dim }),
@@ -146,6 +147,7 @@ export async function loadReports(p: ReportParams) {
     supabase.rpc("admin_feature_totals", range),
     supabase.rpc("admin_retention", { p_weeks: 8 }),
     supabase.rpc("admin_unlimited_summary", range),
+    supabase.rpc("admin_signup_sources", range),
   ]);
   const error = [overview, signups, breakdown, time, features, retention].find((r) => r.error)?.error;
   return {
@@ -157,6 +159,8 @@ export async function loadReports(p: ReportParams) {
     features: (features.data ?? []) as FeatureRow[],
     retention: (retention.data ?? []) as RetentionRow[],
     unlimited: (unlimited.data ?? {}) as Record<string, number>,
+    sources: (sources.data ?? []) as SourceRow[],
+    sourcesError: sources.error?.message,
   };
 }
 

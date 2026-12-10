@@ -1,5 +1,6 @@
 import type { NextRequest } from "next/server";
 import { labelFor } from "@/lib/demographics";
+import { sourceLabel } from "@/lib/attribution";
 import { DIMENSIONS, FEATURE_LABELS, loadBreakdown, loadReports, parseReportParams } from "@/lib/admin";
 
 type Row = (string | number | null | undefined)[];
@@ -57,6 +58,10 @@ export async function GET(request: NextRequest) {
     },
     time: async () => [["Day", "Hour (local)", "Actions"], ...r.time.map((c) => [DAYS[c.dow], c.hour, c.events])],
     features: async () => [["Feature", "Times", "People"], ...r.features.map((f) => [FEATURE_LABELS[f.feature] ?? f.feature, f.total, f.people])],
+    sources: async () => [
+      ["Source", "Tag", "Link visits", "Sign-ups", "In a family", "Came back"],
+      ...r.sources.map((x) => [sourceLabel(x.source), x.campaign, x.visits, x.signups, x.in_family, x.came_back]),
+    ],
     retention: async () => [
       ["Signed up (week of)", "People", "Week 1 %", "Week 2 %", "Week 3 %", "Week 4 %"],
       ...r.retention.map((c) => [c.cohort, c.size, ...[c.w1, c.w2, c.w3, c.w4].map((v, i) => (c.weeks_elapsed > i ? v : ""))]),

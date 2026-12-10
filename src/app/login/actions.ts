@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/format";
 import { siteUrl } from "@/lib/family";
+import { SOURCE_COOKIE, decodeAttribution } from "@/lib/attribution";
 
 export type LoginState = { step: "email" | "code"; email?: string; error?: string; notice?: string };
 
@@ -30,12 +31,20 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
       maxAge: 60 * 60,
     });
 
+    // Where this person came from, saved on the account only if it's a new sign-up.
+    const tagged = decodeAttribution((await cookies()).get(SOURCE_COOKIE)?.value);
+    const source = tagged ?? { source: next.startsWith("/join/") ? "family_invite" : "direct", campaign: null, content: null };
+
     const h = await headers();
     const origin = h.get("origin") ?? siteUrl();
     const supabase = await createClient();
     const { error } = await supabase.auth.signInWithOtp({
       email,
-      options: { emailRedirectTo: `${origin}/auth/confirm`, shouldCreateUser: true },
+      options: {
+        emailRedirectTo: `${origin}/auth/confirm`,
+        shouldCreateUser: true,
+        data: { signup_source: source.source, signup_campaign: source.campaign, signup_content: source.content },
+      },
     });
     if (error) {
       const tooMany = error.status === 429 || /rate limit/i.test(error.message);

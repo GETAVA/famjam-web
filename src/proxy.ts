@@ -1,6 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { SUPABASE_KEY, SUPABASE_URL } from "@/lib/supabase/env";
+import {
+  SOURCE_COOKIE,
+  SOURCE_COOKIE_MAX_AGE,
+  attributionFromParams,
+  encodeAttribution,
+  isBot,
+} from "@/lib/attribution";
 
 // Pages anyone can open without signing in.
 const PUBLIC_PATHS = ["/", "/login", "/auth", "/join", "/privacy", "/terms"];
@@ -35,15 +42,41 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
   const path = request.nextUrl.pathname;
 
+  // A tagged link from social media (e.g. ?src=tiktok): count the visit once per
+  // browser and remember the tag so it can be saved on the account at sign-up.
+  const attribution = request.method === "GET" ? attributionFromParams(request.nextUrl.searchParams) : null;
+  let sourceCookie: string | null = null;
+  if (attribution && !isBot(request.headers.get("user-agent"))) {
+    const value = encodeAttribution(attribution);
+    if (request.cookies.get(SOURCE_COOKIE)?.value !== value) {
+      sourceCookie = value;
+      await supabase
+        .rpc("track_visit", { p_source: attribution.source, p_campaign: attribution.campaign, p_content: attribution.content })
+        .then(() => undefined, () => undefined);
+    }
+  }
+  const withSource = (res: NextResponse) => {
+    if (sourceCookie) {
+      res.cookies.set(SOURCE_COOKIE, sourceCookie, {
+        path: "/",
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+        maxAge: SOURCE_COOKIE_MAX_AGE,
+      });
+    }
+    return res;
+  };
+
   if (!signedIn && !isPublic(path)) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.search = "";
     url.searchParams.set("next", path + request.nextUrl.search);
-    return NextResponse.redirect(url);
+    return withSource(NextResponse.redirect(url));
   }
 
-  return response;
+  return withSource(response);
 }
 
 export const config = {

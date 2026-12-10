@@ -72,6 +72,13 @@ one vote per person per week (not for yourself); last week's winner is shown on 
 **SQL Editor → New query**: paste and run `supabase/migrations/20261214000000_free_member_limit_15.sql`.
 Free families can have up to 15 members, kid profiles included.
 
+### Sign-up sources (which posts bring people in)
+**SQL Editor → New query**: paste and run `supabase/migrations/20261215000000_signup_sources.sql`.
+Tag every link you post: `joinfamjam.com/?src=tiktok&c=whatis` (`src` = platform, `c` = which post or video;
+`utm_source` / `utm_campaign` / `utm_content` also work). The admin dashboard's "Where sign-ups come from"
+shows link visits, sign-ups, and how many got into a family, by platform and by post.
+People who join through a family invite link are counted as "Family invite link".
+
 ### 2. Vercel
 1. **Add New → Project** → import `GETAVA/famjam-web` (framework: Next.js, no other settings).
 2. **Settings → Environment Variables** (Production, Preview and Development):
