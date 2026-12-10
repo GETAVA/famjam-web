@@ -22,11 +22,17 @@ export const getMemberships = cache(async (): Promise<Membership[]> => {
   const user = await getUser();
   if (!user) return [];
   const supabase = await createClient();
-  const { data } = await supabase
+  // "!family_members_family_id_fkey" names the exact link to use. Without it the
+  // database also sees indirect links (e.g. through challenge_votes) and refuses
+  // the request as ambiguous.
+  const { data, error } = await supabase
     .from("family_members")
-    .select("*, families(id, name, invite_code, plan, member_limit)")
+    .select("*, families!family_members_family_id_fkey(id, name, invite_code, plan, member_limit)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
+  // Never treat a failed lookup as "no families": that sends people to create a
+  // new family instead of showing them their own. Show the error page instead.
+  if (error) throw new Error(`Couldn't load families: ${error.message}`);
   return (data ?? []) as Membership[];
 });
 
