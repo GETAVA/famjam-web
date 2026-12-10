@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
 import { SubmitButton } from "@/components/SubmitButton";
-import { card } from "@/components/ui";
+import { btnSoft, card } from "@/components/ui";
 import { getFamilyMembers, requireFamily, siteUrl } from "@/lib/family";
 import { isAppAdmin } from "@/lib/admin";
 import type { Member } from "@/lib/types";
@@ -93,9 +93,9 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           <AddKidForm />
         </section>
 
-        {memberships.length > 1 && (
-          <section className={card}>
-            <h2 className="pb-2 text-[13px] font-extrabold uppercase tracking-wider text-muted">Your families</h2>
+        <section className={card}>
+          <h2 className="pb-2 text-[13px] font-extrabold uppercase tracking-wider text-muted">Your families</h2>
+          {memberships.length > 1 && (
             <ul className="flex flex-col gap-2">
               {memberships.map((m) => (
                 <li key={m.family_id}>
@@ -112,8 +112,14 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                 </li>
               ))}
             </ul>
-          </section>
-        )}
+          )}
+          <Link href="/welcome?another=1" className={`${btnSoft} mt-3 w-full`}>
+            + Start another family
+          </Link>
+          <p className="mt-2 text-[14px] text-muted">
+            For example, your side and your spouse&rsquo;s side. Each family is its own private space.
+          </p>
+        </section>
 
         <section className="flex flex-col items-start gap-1 px-1 pb-4">
           {showAdmin && (

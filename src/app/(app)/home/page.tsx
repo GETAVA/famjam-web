@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Home" };
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ joined?: string }> }) {
   const { joined } = await searchParams;
-  const { family, me } = await requireFamily();
+  const { family, me, memberships } = await requireFamily();
   const members = await getFamilyMembers(family.id);
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
 
@@ -54,6 +54,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             {members.length} family {members.length === 1 ? "member" : "members"}
           </p>
         </div>
+        {memberships.length > 1 && (
+          <Link href="/family" className="flex min-h-11 items-center rounded-full bg-peach px-4 text-[14px] font-extrabold text-lid-soft">
+            Switch family
+          </Link>
+        )}
       </header>
 
       <div className="flex flex-col gap-4 px-4">
