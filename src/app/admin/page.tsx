@@ -181,7 +181,15 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       {/* ---------- Headline numbers ---------- */}
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Tile label="Total sign-ups" value={fmt(n("total_users"))} sub={`${fmt(n("new_users"))} new in this period`} />
-        <Tile label="Families" value={fmt(n("total_families"))} sub={`${fmt(n("new_families"))} new · avg ${fmt(n("avg_family_size"), 1)} people each`} />
+        {r.kinds ? (
+          <Tile
+            label="Families · groups"
+            value={`${fmt(r.kinds.families)} · ${fmt(r.kinds.groups)}`}
+            sub={`${fmt(r.kinds.new_families)} new families · ${fmt(r.kinds.new_groups)} new friend groups · avg ${fmt(n("avg_family_size"), 1)} people each`}
+          />
+        ) : (
+          <Tile label="Families" value={fmt(n("total_families"))} sub={`${fmt(n("new_families"))} new · avg ${fmt(n("avg_family_size"), 1)} people each`} />
+        )}
         <Tile label="Monthly active" value={fmt(n("mau"))} sub={`Weekly ${fmt(n("wau"))} · Daily ${fmt(n("dau"))}`} />
         <Tile label="Stickiness" value={stickiness == null ? "—" : `${stickiness}%`} sub="Daily ÷ monthly active people" />
         <Tile label="Avg visit" value={`${fmt(n("avg_session_minutes"), 1)} min`} sub={`Median ${fmt(n("median_session_minutes"), 1)} min · ${fmt(n("sessions"))} visits`} />

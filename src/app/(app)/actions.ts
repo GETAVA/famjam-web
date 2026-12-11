@@ -21,7 +21,7 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
   const media = input.media.filter((m) => m.path.startsWith(`${family.id}/`)).slice(0, 10);
   if (!body && media.length === 0) return { error: tr.composer.errEmpty };
   if (input.challenge && media.length === 0) return { error: tr.composer.errChallenge };
-  const week = input.challenge ? challengeWeeks().current : null;
+  const week = input.challenge ? challengeWeeks(new Date(), "en", family.kind).current : null;
 
   const supabase = await createClient();
   const { data: post, error } = await supabase
@@ -64,7 +64,7 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
       build: (t) => ({
         title: family.name,
         body: week
-          ? t.notif.challengeEntry(me.display_name, t.lang === "es" ? challengeWeeks(new Date(), "es").current.prompt : week.prompt)
+          ? t.notif.challengeEntry(me.display_name, t.lang === "es" ? challengeWeeks(new Date(), "es", family.kind).current.prompt : week.prompt)
           : videos && photos
             ? t.notif.sharedMedia(me.display_name)
             : videos

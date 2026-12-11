@@ -9,6 +9,7 @@ import "@fontsource/fredoka/700.css";
 import "./globals.css";
 import { LangProvider } from "@/components/LangProvider";
 import { getLang } from "@/lib/i18n/server";
+import { getActiveFamily } from "@/lib/family";
 
 export const metadata: Metadata = {
   title: { default: "FamJam", template: "%s · FamJam" },
@@ -27,10 +28,13 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const lang = await getLang();
+  const kind = (await getActiveFamily().catch(() => null))?.family.kind ?? "family";
   return (
     <html lang={lang}>
       <body className="min-h-dvh antialiased">
-        <LangProvider lang={lang}>{children}</LangProvider>
+        <LangProvider lang={lang} kind={kind}>
+          {children}
+        </LangProvider>
       </body>
     </html>
   );

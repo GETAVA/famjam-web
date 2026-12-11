@@ -63,7 +63,7 @@ export default async function ChatPage() {
       familyId={family.id}
       familyName={family.name}
       me={{ id: me.id }}
-      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.avatar_color, url: m.avatar_url ?? null, icon: m.avatar_icon }))}
+      members={members.map((m) => ({ id: m.id, name: m.display_name, color: m.avatar_color, url: m.avatar_url ?? null, icon: m.avatar_icon, title: m.title ?? null }))}
       initial={messages}
       initialUrls={urls}
       initialStickers={stickers}

@@ -7,11 +7,12 @@ import { createClient } from "@/lib/supabase/server";
 import { getAllowance, getMemberships, getUser } from "@/lib/family";
 import { requireProfile } from "@/lib/profile";
 import { JoinForm } from "./JoinForm";
-import { getT } from "@/lib/i18n/server";
+import { getBaseT } from "@/lib/i18n/server";
+import { withKind } from "@/lib/i18n";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT()).titles.invited };
+  return { title: (await getBaseT()).titles.invited };
 }
 
 type Invite = {
@@ -20,6 +21,7 @@ type Invite = {
   member_count: number;
   member_limit: number;
   already_member: boolean;
+  kind?: "family" | "friends";
 };
 
 export default async function JoinPage({ params }: { params: Promise<{ code: string }> }) {
@@ -28,12 +30,13 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
   const { data } = await supabase.rpc("get_invite", { p_code: code });
   const invite = (Array.isArray(data) ? data[0] : data) as Invite | undefined;
   const user = await getUser();
-  const t = await getT();
+  const kind = invite?.kind === "friends" ? "friends" : "family";
+  const t = withKind(await getBaseT(), kind);
 
   if (invite?.already_member) redirect(`/switch/${invite.family_id}`);
   if (user && invite) await requireProfile(`/join/${code}`);
-  if (user && invite && (await getAllowance()).atLimit) {
-    redirect(`/unlimited?reason=join&next=${encodeURIComponent(`/join/${code}`)}`);
+  if (user && invite && (await getAllowance()).atLimitFor(kind)) {
+    redirect(`/unlimited?reason=join&kind=${kind}&next=${encodeURIComponent(`/join/${code}`)}`);
   }
 
   return (
@@ -68,6 +71,7 @@ export default async function JoinPage({ params }: { params: Promise<{ code: str
                 code={code}
                 familyName={invite.family_name}
                 suggestedName={(await getMemberships())[0]?.display_name ?? ""}
+                kind={kind}
               />
             </section>
           ) : (

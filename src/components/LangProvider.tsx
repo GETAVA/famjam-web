@@ -1,13 +1,21 @@
 "use client";
 
 import { createContext, useContext } from "react";
-import { dict, type Lang } from "@/lib/i18n";
+import { dict, withKind, type Lang } from "@/lib/i18n";
 
-const LangContext = createContext<Lang>("en");
+type Ctx = { lang: Lang; kind: "family" | "friends" };
+const LangContext = createContext<Ctx>({ lang: "en", kind: "family" });
 
-export function LangProvider({ lang, children }: { lang: Lang; children: React.ReactNode }) {
-  return <LangContext.Provider value={lang}>{children}</LangContext.Provider>;
+export function LangProvider({ lang, kind = "family", children }: { lang: Lang; kind?: "family" | "friends"; children: React.ReactNode }) {
+  return <LangContext.Provider value={{ lang, kind }}>{children}</LangContext.Provider>;
 }
 
-export const useLang = () => useContext(LangContext);
-export const useT = () => dict(useContext(LangContext));
+export const useLang = () => useContext(LangContext).lang;
+export const useKind = () => useContext(LangContext).kind;
+/** Text in the person's language, worded for the family or group they're looking at. */
+export const useT = () => {
+  const { lang, kind } = useContext(LangContext);
+  return withKind(dict(lang), kind);
+};
+/** Text in the person's language, ignoring which space they're in. */
+export const useBaseT = () => dict(useContext(LangContext).lang);

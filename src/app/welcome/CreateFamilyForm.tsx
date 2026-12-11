@@ -4,18 +4,27 @@ import { useActionState } from "react";
 import { createFamily, type FormState } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { btnPrimary, field, label } from "@/components/ui";
-import { useT } from "@/components/LangProvider";
+import { useBaseT } from "@/components/LangProvider";
 
-export function CreateFamilyForm({ suggestedName }: { suggestedName: string }) {
+export function CreateFamilyForm({ suggestedName, kind = "family" }: { suggestedName: string; kind?: "family" | "friends" }) {
   const [state, action] = useActionState<FormState, FormData>(createFamily, {});
-  const t = useT();
+  const t = useBaseT();
+  const friends = kind === "friends";
   return (
     <form action={action} className="flex flex-col gap-4">
+      <input type="hidden" name="kind" value={kind} />
       <div>
         <label htmlFor="familyName" className={label}>
-          {t.welcome.familyName}
+          {friends ? t.welcome.groupName : t.welcome.familyName}
         </label>
-        <input id="familyName" name="familyName" required maxLength={80} placeholder={t.welcome.familyNamePh} className={field} />
+        <input
+          id="familyName"
+          name="familyName"
+          required
+          maxLength={80}
+          placeholder={friends ? t.welcome.groupNamePh : t.welcome.familyNamePh}
+          className={field}
+        />
       </div>
       <div>
         <label htmlFor="displayName" className={label}>
@@ -32,19 +41,21 @@ export function CreateFamilyForm({ suggestedName }: { suggestedName: string }) {
           className={field}
         />
       </div>
+      {!friends && (
       <div>
         <label htmlFor="relationship" className={label}>
           {t.welcome.whoInFamily} <span className="font-semibold text-muted">{t.common.optional}</span>
         </label>
         <input id="relationship" name="relationship" maxLength={40} placeholder={t.welcome.whoPh} className={field} />
       </div>
+      )}
       {state.error && (
         <p role="alert" className="font-bold text-ember">
           {state.error}
         </p>
       )}
       <SubmitButton className={btnPrimary} pendingText={t.welcome.creating}>
-        {t.welcome.create}
+        {friends ? t.welcome.createGroup : t.welcome.create}
       </SubmitButton>
     </form>
   );

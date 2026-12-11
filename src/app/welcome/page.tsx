@@ -6,23 +6,26 @@ import { getAllowance, getMemberships, getUser } from "@/lib/family";
 import { requireProfile } from "@/lib/profile";
 import { CreateFamilyForm } from "./CreateFamilyForm";
 import { signOut } from "../login/actions";
-import { getT } from "@/lib/i18n/server";
+import { getBaseT } from "@/lib/i18n/server";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: (await getT()).titles.welcome };
+  return { title: (await getBaseT()).titles.welcome };
 }
 
-export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ another?: string }> }) {
-  const { another } = await searchParams;
+export default async function WelcomePage({ searchParams }: { searchParams: Promise<{ another?: string; kind?: string }> }) {
+  const { another, kind: kindParam } = await searchParams;
+  const kind = kindParam === "friends" ? "friends" : "family";
   const user = await getUser();
   if (!user) redirect("/login");
   await requireProfile("/welcome");
   const memberships = await getMemberships();
   const startingAnother = memberships.length > 0;
   if (startingAnother && another !== "1") redirect("/home");
-  if (startingAnother && (await getAllowance()).atLimit) redirect("/unlimited?reason=start");
-  const t = await getT();
+  if (startingAnother && (await getAllowance()).atLimitFor(kind)) redirect(`/unlimited?reason=start&kind=${kind}`);
+  const t = await getBaseT();
+  const friends = kind === "friends";
+  const tab = (k: "family" | "friends") => `/welcome?kind=${k}${startingAnother ? "&another=1" : ""}`;
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-8 px-5 py-10">
@@ -37,12 +40,29 @@ export default async function WelcomePage({ searchParams }: { searchParams: Prom
       </div>
       <LanguageToggle className="-mt-4 self-start" />
 
+      <nav aria-label={t.welcome.whatStarting} className="-mb-4 grid grid-cols-2 gap-2 rounded-2xl bg-peach p-1.5">
+        {(["family", "friends"] as const).map((k) => (
+          <Link
+            key={k}
+            href={tab(k)}
+            aria-current={kind === k ? "page" : undefined}
+            className={`flex min-h-12 items-center justify-center rounded-xl text-center text-[16px] font-extrabold ${
+              kind === k ? "bg-white text-lid shadow-[0_1px_4px_rgba(67,20,7,0.1)]" : "text-lid-soft"
+            }`}
+          >
+            {k === "family" ? `👨‍👩‍👧 ${t.welcome.kindFamily}` : `👯 ${t.welcome.kindFriends}`}
+          </Link>
+        ))}
+      </nav>
+
       <section className="rounded-[22px] bg-white p-5 shadow-[0_2px_10px_rgba(67,20,7,0.06)]">
-        <h2 className="font-display text-[22px] font-semibold">{startingAnother ? t.welcome.newFamily : t.welcome.startFamily}</h2>
+        <h2 className="font-display text-[22px] font-semibold">
+          {friends ? (startingAnother ? t.welcome.newGroup : t.welcome.titleGroup) : startingAnother ? t.welcome.newFamily : t.welcome.startFamily}
+        </h2>
         <p className="mb-4 mt-1 text-muted">
-          {startingAnother ? t.welcome.eachFamily : t.welcome.inviteAfter}
+          {friends ? t.welcome.groupEach : startingAnother ? t.welcome.eachFamily : t.welcome.inviteAfter}
         </p>
-        <CreateFamilyForm suggestedName="" />
+        <CreateFamilyForm suggestedName="" kind={kind} />
       </section>
 
       {startingAnother ? (

@@ -105,7 +105,7 @@ export async function nudgeFamily(): Promise<{ ok: boolean; limited?: boolean }>
     .gte("created_at", since);
   if ((count ?? 0) > 0) return { ok: false, limited: true };
   await db.from("game_nudges").insert({ family_id: family.id, member_id: me.id });
-  const week = challengeWeeks().current;
+  const week = challengeWeeks(new Date(), "en", family.kind).current;
   after(() =>
     notifyFamily({
       familyId: family.id,
@@ -113,7 +113,7 @@ export async function nudgeFamily(): Promise<{ ok: boolean; limited?: boolean }>
       exceptUserId: user.id,
       build: (t) => ({
         title: t.notif.nudgeTitle,
-        body: t.notif.nudge(me.display_name, t.lang === "es" ? challengeWeeks(new Date(), "es").current.prompt : week.prompt),
+        body: t.notif.nudge(me.display_name, t.lang === "es" ? challengeWeeks(new Date(), "es", family.kind).current.prompt : week.prompt),
         url: "/games",
         tag: `games-${family.id}`,
       }),

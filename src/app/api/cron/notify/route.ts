@@ -91,22 +91,24 @@ async function weeklyChallenge(db: SupabaseClient) {
   if (hour < 10 || hour > 11) return null;
   const week = challengeWeeks(now);
   let key: string | null = null;
-  let build: ((t: Dict) => { title: string; body: string }) | null = null;
-  const prompt = (t: Dict) => challengeWeeks(now, t.lang).current.prompt;
+  let build: ((t: Dict, kind: "family" | "friends") => { title: string; body: string }) | null = null;
+  const prompt = (t: Dict, kind: "family" | "friends") => challengeWeeks(now, t.lang, kind).current.prompt;
   if (parts.weekday === "Mon") {
     key = `challenge-new-${week.current.key}`;
-    build = (t) => ({ title: t.notif.challengeNewTitle, body: t.notif.challengeNew(prompt(t)) });
+    build = (t, k) => ({ title: t.notif.challengeNewTitle, body: t.notif.challengeNew(prompt(t, k)) });
   } else if (parts.weekday === "Sun") {
     key = `challenge-last-${week.current.key}`;
-    build = (t) => ({ title: t.notif.challengeLastTitle, body: t.notif.challengeLast(prompt(t)) });
+    build = (t, k) => ({ title: t.notif.challengeLastTitle, body: t.notif.challengeLast(prompt(t, k)) });
   }
   if (!key || !build || !(await once(db, key))) return null;
-  const { data: families } = await db.from("families").select("id");
+  const withKind = await db.from("families").select("id, kind");
+  const families = withKind.error ? (await db.from("families").select("id")).data : withKind.data;
   for (const f of families ?? []) {
+    const k = (f as { kind?: string }).kind === "friends" ? "friends" : "family";
     await notifyFamily({
       familyId: f.id as string,
       kind: "games",
-      build: (t) => ({ ...build!(t), url: "/games", tag: `challenge-${week.current.key}` }),
+      build: (t) => ({ ...build!(t, k), url: "/games", tag: `challenge-${week.current.key}` }),
     });
   }
   return key;

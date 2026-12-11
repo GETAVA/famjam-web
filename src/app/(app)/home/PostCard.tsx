@@ -5,6 +5,7 @@ import { SubmitButton } from "@/components/SubmitButton";
 import { card } from "@/components/ui";
 import { timeAgo, type Dict } from "@/lib/i18n";
 import { localizePrompt } from "@/lib/challenge";
+import { TitleBadge } from "@/components/TitleBadge";
 import type { Member, Post } from "@/lib/types";
 import { addComment, deletePost, toggleHeart } from "../actions";
 
@@ -31,6 +32,7 @@ export function PostCard({ post, members, me, t }: Props) {
           <p className="text-[14px] text-muted">
             <time dateTime={post.created_at}>{timeAgo(post.created_at, t)}</time>
           </p>
+          {author?.title && <TitleBadge title={author.title} lang={t.lang} className="mt-0.5" />}
         </div>
         {canDelete && (
           <form action={deletePost}>

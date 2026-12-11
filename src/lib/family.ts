@@ -25,11 +25,20 @@ export const getMemberships = cache(async (): Promise<Membership[]> => {
   // "!family_members_family_id_fkey" names the exact link to use. Without it the
   // database also sees indirect links (e.g. through challenge_votes) and refuses
   // the request as ambiguous.
-  const { data, error } = await supabase
+  let { data, error } = await supabase
     .from("family_members")
-    .select("*, families!family_members_family_id_fkey(id, name, invite_code, plan, member_limit)")
+    .select("*, families!family_members_family_id_fkey(id, name, invite_code, plan, member_limit, kind)")
     .eq("user_id", user.id)
     .order("created_at", { ascending: true });
+  if (error && /kind/.test(error.message)) {
+    // The friend-groups database update hasn't been run yet: everything is a family.
+    ({ data, error } = await supabase
+      .from("family_members")
+      .select("*, families!family_members_family_id_fkey(id, name, invite_code, plan, member_limit)")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: true }));
+    data = (data ?? []).map((m) => ({ ...m, families: { ...m.families, kind: "family" } }));
+  }
   // Never treat a failed lookup as "no families": that sends people to create a
   // new family instead of showing them their own. Show the error page instead.
   if (error) throw new Error(`Couldn't load families: ${error.message}`);
@@ -91,12 +100,20 @@ export function siteUrl(): string {
   return (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 }
 
-export type Allowance = { families: number; limit: number | null; plan: "free" | "unlimited" };
+export type Allowance = { families: number; groups: number; limit: number | null; plan: "free" | "unlimited" };
 
 /** How many families the person is in, and whether they can add another. */
-export const getAllowance = cache(async (): Promise<Allowance & { atLimit: boolean }> => {
+export const getAllowance = cache(async (): Promise<Allowance & { atLimit: boolean; groupsAtLimit: boolean; atLimitFor: (k: "family" | "friends") => boolean }> => {
   const supabase = await createClient();
   const { data } = await supabase.rpc("my_family_allowance");
   const a = (data ?? { families: 0, limit: 2, plan: "free" }) as Allowance;
-  return { ...a, atLimit: a.limit !== null && a.families >= a.limit };
+  const groups = a.groups ?? 0;
+  const full = (n: number) => a.limit !== null && n >= a.limit;
+  return {
+    ...a,
+    groups,
+    atLimit: full(a.families),
+    groupsAtLimit: full(groups),
+    atLimitFor: (k) => full(k === "friends" ? groups : a.families),
+  };
 });

@@ -50,7 +50,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const adults = members.filter((m) => m.role === "admin" || m.role === "member");
   const activeCount = members.filter((m) => m.role !== "former").length;
   const meFull = byId.get(me.id);
-  const week = challengeWeeks(new Date(), t.lang).current;
+  const week = challengeWeeks(new Date(), t.lang, family.kind).current;
   const { data: myEntry } = await supabase
     .from("posts")
     .select("id")

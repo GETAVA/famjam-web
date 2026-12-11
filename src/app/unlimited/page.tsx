@@ -17,23 +17,25 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function UnlimitedPage({
   searchParams,
 }: {
-  searchParams: Promise<{ reason?: string; requested?: string; next?: string }>;
+  searchParams: Promise<{ reason?: string; requested?: string; next?: string; kind?: string }>;
 }) {
-  const { reason, requested, next } = await searchParams;
+  const { reason, requested, next, kind: kindParam } = await searchParams;
+  const groups = kindParam === "friends";
   if (!(await getUser())) redirect("/login");
   const [allowance, memberships] = await Promise.all([getAllowance(), getMemberships()]);
   const target = safeNext(next, "");
   const t = await getT();
 
   // Already Unlimited (or not at the limit): carry on to where they were going.
-  if (!allowance.atLimit && !requested) redirect(target || (reason === "start" ? "/welcome?another=1" : "/family"));
+  if (!allowance.atLimitFor(groups ? "friends" : "family") && !requested)
+    redirect(target || (reason === "start" ? `/welcome?another=1${groups ? "&kind=friends" : ""}` : "/family"));
 
   // Count how often people hit the 2-family limit (shows in the admin dashboard).
   if (!requested) {
     const supabase = await createClient();
     await supabase.rpc("track", {
       p_name: "locked_feature_tapped",
-      p_props: { feature: "third_family", reason: reason === "join" ? "join" : "start" },
+      p_props: { feature: groups ? "third_group" : "third_family", reason: reason === "join" ? "join" : "start" },
       p_family: null,
     });
   }
@@ -56,9 +58,9 @@ export default async function UnlimitedPage({
         <>
           <section>
             <h1 className="font-display text-[30px] font-semibold leading-tight">
-              {reason === "join" ? t.unlimited.titleJoin : t.unlimited.titleStart}
+              {groups ? (reason === "join" ? t.unlimited.titleJoinGroup : t.unlimited.titleStartGroup) : reason === "join" ? t.unlimited.titleJoin : t.unlimited.titleStart}
             </h1>
-            <p className="mt-2 text-[18px] text-muted">{t.unlimited.body}</p>
+            <p className="mt-2 text-[18px] text-muted">{groups ? t.unlimited.bodyGroups : t.unlimited.body}</p>
           </section>
 
           <section className="rounded-[22px] bg-white p-5 shadow-[0_2px_10px_rgba(67,20,7,0.06)]">

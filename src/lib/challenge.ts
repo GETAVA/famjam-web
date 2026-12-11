@@ -59,11 +59,68 @@ export const PROMPTS_ES = [
   "Algo que te recuerda a la familia",
 ] as const satisfies readonly string[] & { length: (typeof PROMPTS)["length"] };
 
+// Friend groups get their own prompts.
+export const FRIEND_PROMPTS = [
+  "Your current mood",
+  "A throwback from a trip",
+  "What you're wearing today",
+  "Your go-to drink order",
+  "Your best selfie this month",
+  "The view from where you are",
+  "Something that made you laugh",
+  "Your Friday night",
+  "Your guilty-pleasure snack",
+  "A photo that sums up your week",
+  "Your workspace right now",
+  "The song on repeat (screenshot it)",
+  "Something pink",
+  "Your shoes today",
+  "Your pet or dream pet",
+  "What's in your bag",
+  "The last thing you cooked",
+  "Your happy place",
+  "An old photo of the group",
+  "Your phone's wallpaper",
+  "Something you bought recently",
+  "Sunday vibes",
+  "Your best angle",
+  "Something that reminds you of us",
+] as const;
+
+export const FRIEND_PROMPTS_ES = [
+  "Tu estado de ánimo ahorita",
+  "Un recuerdo de algún viaje",
+  "Lo que traes puesto hoy",
+  "Lo que siempre pides de tomar",
+  "Tu mejor selfie del mes",
+  "Lo que ves desde donde estás",
+  "Algo que te hizo reír",
+  "Tu viernes en la noche",
+  "Tu antojo culposo",
+  "Una foto que resume tu semana",
+  "Tu lugar de trabajo ahorita",
+  "La canción que no dejas de oír (captura de pantalla)",
+  "Algo rosa",
+  "Tus zapatos de hoy",
+  "Tu mascota o la que sueñas tener",
+  "Lo que traes en tu bolsa",
+  "Lo último que cocinaste",
+  "Tu lugar feliz",
+  "Una foto vieja del grupo",
+  "El fondo de pantalla de tu teléfono",
+  "Algo que compraste hace poco",
+  "Vibras de domingo",
+  "Tu mejor ángulo",
+  "Algo que te recuerda a nosotros",
+] as const satisfies readonly string[] & { length: (typeof FRIEND_PROMPTS)["length"] };
+
 /** A prompt saved on a post (always stored in English) shown in the reader's language. */
 export function localizePrompt(stored: string, lang: "en" | "es"): string {
   if (lang === "en") return stored;
   const i = (PROMPTS as readonly string[]).indexOf(stored);
-  return i >= 0 ? PROMPTS_ES[i]! : stored;
+  if (i >= 0) return PROMPTS_ES[i]!;
+  const j = (FRIEND_PROMPTS as readonly string[]).indexOf(stored);
+  return j >= 0 ? FRIEND_PROMPTS_ES[j]! : stored;
 }
 
 const TZ = "America/Chicago";
@@ -88,7 +145,7 @@ function isoWeek(d: Date): { year: number; week: number } {
 
 function keyFor(d: Date) {
   const { year, week } = isoWeek(d);
-  return { key: `${year}-W${String(week).padStart(2, "0")}`, index: (year * 53 + week) % PROMPTS.length };
+  return { key: `${year}-W${String(week).padStart(2, "0")}`, n: year * 53 + week };
 }
 
 export type ChallengeWeek = {
@@ -101,8 +158,11 @@ export type ChallengeWeek = {
   endLabel: string;
 };
 
-function describe(day: Date, lang: "en" | "es"): ChallengeWeek {
-  const { key, index } = keyFor(day);
+function describe(day: Date, lang: "en" | "es", kind: "family" | "friends"): ChallengeWeek {
+  const { key, n } = keyFor(day);
+  const en: readonly string[] = kind === "friends" ? FRIEND_PROMPTS : PROMPTS;
+  const es: readonly string[] = kind === "friends" ? FRIEND_PROMPTS_ES : PROMPTS_ES;
+  const index = n % en.length;
   const monday = new Date(day);
   monday.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
   const sunday = new Date(monday);
@@ -111,18 +171,18 @@ function describe(day: Date, lang: "en" | "es"): ChallengeWeek {
     x.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", timeZone: "UTC" });
   return {
     key,
-    prompt: lang === "es" ? PROMPTS_ES[index]! : PROMPTS[index]!,
-    promptEn: PROMPTS[index]!,
+    prompt: lang === "es" ? es[index]! : en[index]!,
+    promptEn: en[index]!,
     startLabel: fmt(monday),
     endLabel: fmt(sunday),
   };
 }
 
 /** This week's and last week's challenge. */
-export function challengeWeeks(now = new Date(), lang: "en" | "es" = "en") {
+export function challengeWeeks(now = new Date(), lang: "en" | "es" = "en", kind: "family" | "friends" = "family") {
   const today = centralToday(now);
   const lastWeekDay = new Date(today);
   lastWeekDay.setUTCDate(today.getUTCDate() - 7);
   const daysLeft = 6 - ((today.getUTCDay() + 6) % 7); // days after today until Sunday
-  return { current: describe(today, lang), previous: describe(lastWeekDay, lang), daysLeft };
+  return { current: describe(today, lang, kind), previous: describe(lastWeekDay, lang, kind), daysLeft };
 }

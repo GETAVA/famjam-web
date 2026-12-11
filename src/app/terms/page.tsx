@@ -37,8 +37,12 @@ export default async function TermsPage() {
           <li>Only invite people you know. Anyone with your family&rsquo;s invite link can ask to join, so share it privately.</li>
           <li>Everything shared in a family can be seen by everyone in that family.</li>
           <li>
-            Free accounts can be part of up to 2 families, and free families can have up to 15 members (including kid
-            profiles).
+            Free accounts can be part of up to 2 families and 2 friend groups. Free families and groups can have up to 15
+            members (including kid profiles in families).
+          </li>
+          <li>
+            Friend groups work like families. Fun titles people give each other (like &ldquo;Always Late&rdquo;) are meant
+            to be kind; anyone can change their own title back.
           </li>
         </ul>
       </section>

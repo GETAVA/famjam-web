@@ -10,11 +10,12 @@ import { STICKER_IDS } from "@/lib/stickers";
 import type { FamilySticker, Message } from "@/lib/types";
 import type { Dict } from "@/lib/i18n";
 import { useT } from "@/components/LangProvider";
+import { titleLine } from "@/lib/titles";
 import { notifyChatMessage } from "../notify-actions";
 import { deleteFamilySticker } from "./actions";
 import { StickerMaker } from "./StickerMaker";
 
-type MemberLite = { id: string; name: string; color: string; url: string | null; icon: string | null };
+type MemberLite = { id: string; name: string; color: string; url: string | null; icon: string | null; title?: string | null };
 
 const COLUMNS = "id, family_id, author_id, body, kind, sticker, media_path, created_at";
 const MAX_PHOTO_EDGE = 1600;
@@ -233,7 +234,8 @@ export function ChatRoom({
                   <Avatar name={who?.name ?? "?"} color={who?.color ?? "#7A4B35"} url={who?.url} icon={who?.icon} size={34} />
                   <div className="min-w-0">
                     <p className="mb-0.5 ml-1 text-[13px] font-extrabold text-muted">
-                      {who?.name ?? t.common.formerMember} · {clock(m.created_at, t)}
+                      {who?.name ?? t.common.formerMember}
+                      {who?.title && <span className="font-bold"> · {titleLine(who.title, t.lang)}</span>} · {clock(m.created_at, t)}
                     </p>
                     {content(m, false)}
                   </div>

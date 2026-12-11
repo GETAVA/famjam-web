@@ -1,7 +1,7 @@
 import "server-only";
 import webpush from "web-push";
 import { adminClient } from "./supabase/admin";
-import { dict, isLang, type Dict, type Lang } from "./i18n";
+import { dict, isLang, withKind, type Dict, type Lang } from "./i18n";
 
 // Sending phone notifications ("web push") to family members, honoring each
 // person's settings: always / only between certain hours / off, and per type.
@@ -96,6 +96,10 @@ export async function notifyFamily(opts: {
     const userIds = [...new Set((rows ?? []).map((r) => r.user_id as string))].filter((u) => u !== opts.exceptUserId);
     if (userIds.length === 0) return;
 
+    const { data: fam } = await db.from("families").select("kind").eq("id", opts.familyId).maybeSingle();
+    const spaceKind = (fam as { kind?: string } | null)?.kind === "friends" ? "friends" : "family";
+    const build = (t: Dict) => opts.build(withKind(t, spaceKind));
+
     const [{ data: subs }, { data: prefs }, { data: profiles }] = await Promise.all([
       db.from("push_subscriptions").select("endpoint, p256dh, auth, lang, user_id").in("user_id", userIds),
       db.from("notification_prefs").select("*").in("user_id", userIds),
@@ -117,7 +121,7 @@ export async function notifyFamily(opts: {
           held.push({ user_id: uid, family_id: opts.familyId, kind: opts.kind });
           return;
         }
-        await sendToUser(uid, opts.build, mine);
+        await sendToUser(uid, build, mine);
       }),
     );
     if (held.length) await db.from("held_notifications").insert(held);

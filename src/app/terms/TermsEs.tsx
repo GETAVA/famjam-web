@@ -36,8 +36,12 @@ export function TermsEs() {
           </li>
           <li>Todo lo que se comparte en una familia lo pueden ver todos los miembros de esa familia.</li>
           <li>
-            Las cuentas gratis pueden estar en hasta 2 familias, y las familias gratis pueden tener hasta 15 miembros (contando
-            los perfiles de niños).
+            Las cuentas gratis pueden estar en hasta 2 familias y 2 grupos de amigos. Las familias y los grupos gratis pueden
+            tener hasta 15 miembros (contando los perfiles de niños en las familias).
+          </li>
+          <li>
+            Los grupos de amigos funcionan igual que las familias. Los títulos divertidos que se ponen entre sí (como
+            &ldquo;Siempre llega tarde&rdquo;) son para pasarla bien; cualquiera puede cambiar su propio título.
           </li>
         </ul>
       </section>

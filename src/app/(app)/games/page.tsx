@@ -31,7 +31,7 @@ export default async function GamesPage() {
   const members = await getFamilyMembers(family.id);
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
   const t = await getT();
-  const { current, previous, daysLeft } = challengeWeeks(new Date(), t.lang);
+  const { current, previous, daysLeft } = challengeWeeks(new Date(), t.lang, family.kind);
 
   const supabase = await createClient();
   const [{ data: entryRows }, { data: voteRows }] = await Promise.all([

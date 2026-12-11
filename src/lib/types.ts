@@ -6,6 +6,7 @@ export type Family = {
   invite_code: string;
   plan: "free" | "plus" | "premium";
   member_limit: number;
+  kind: "family" | "friends";
 };
 
 export type Member = {
@@ -20,6 +21,7 @@ export type Member = {
   avatar_path: string | null;
   avatar_icon: string | null;
   avatar_url?: string | null;
+  title?: string | null;
   created_at: string;
 };
 

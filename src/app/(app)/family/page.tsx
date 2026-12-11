@@ -13,6 +13,7 @@ import { NotificationSettings } from "./NotificationSettings";
 import { createClient } from "@/lib/supabase/server";
 import { DEFAULT_PREFS, type Prefs } from "@/lib/push-types";
 import { AddKidForm } from "./AddKidForm";
+import { TitleBadge } from "@/components/TitleBadge";
 import { InviteCard } from "./InviteCard";
 import { getT } from "@/lib/i18n/server";
 import { LanguagePicker } from "@/components/LanguageToggle";
@@ -59,6 +60,15 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
             {m.id === me.id && <span className="font-semibold text-muted"> {t.common.youParen}</span>}
           </p>
           {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}
+          <Link href={`/family/title?member=${m.id}`} className="mt-0.5 inline-flex min-h-8 max-w-full items-center">
+            {m.title ? (
+              <TitleBadge title={m.title} lang={t.lang} />
+            ) : (
+              <span className="rounded-full border border-dashed border-[#E8A57E] px-2 py-0.5 text-[12px] font-extrabold text-ember">
+                + {t.family.titleBtn}
+              </span>
+            )}
+          </Link>
         </div>
         {canEdit && (
           <Link href={`/profile?member=${m.id}`} className="flex min-h-11 items-center px-2 text-[14px] font-extrabold text-ember">
@@ -105,15 +115,17 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           <ul>{adults.map((m) => <Row key={m.id} m={m} />)}</ul>
         </section>
 
-        <section className={card}>
-          <h2 className="pb-1 text-[13px] font-extrabold uppercase tracking-wider text-muted">{t.family.kids}</h2>
-          {kids.length > 0 ? (
-            <ul className="mb-3">{kids.map((m) => <Row key={m.id} m={m} />)}</ul>
-          ) : (
-            <p className="mb-3 text-muted">{t.family.addKidsHint}</p>
-          )}
-          <AddKidForm />
-        </section>
+        {family.kind === "family" && (
+          <section className={card}>
+            <h2 className="pb-1 text-[13px] font-extrabold uppercase tracking-wider text-muted">{t.family.kids}</h2>
+            {kids.length > 0 ? (
+              <ul className="mb-3">{kids.map((m) => <Row key={m.id} m={m} />)}</ul>
+            ) : (
+              <p className="mb-3 text-muted">{t.family.addKidsHint}</p>
+            )}
+            <AddKidForm />
+          </section>
+        )}
 
         <section className={card}>
           <h2 className="pb-2 text-[13px] font-extrabold uppercase tracking-wider text-muted">{t.family.yourFamilies}</h2>
@@ -128,21 +140,33 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                       m.family_id === family.id ? "bg-ember text-white" : "bg-cream text-lid"
                     }`}
                   >
-                    {m.families.name}
-                    {m.family_id === family.id && <span className="text-[14px] font-bold">{t.family.viewing}</span>}
+                    <span className="min-w-0 truncate">
+                      {m.families.kind === "friends" ? "👯 " : "👨‍👩‍👧 "}
+                      {m.families.name}
+                    </span>
+                    <span className="shrink-0 pl-2 text-[13px] font-bold opacity-80">
+                      {m.family_id === family.id ? t.family.viewing : t.family.kindLabel[m.families.kind ?? "family"]}
+                    </span>
                   </Link>
                 </li>
               ))}
             </ul>
           )}
-          <Link
-            href={allowance.atLimit ? "/unlimited?reason=start" : "/welcome?another=1"}
-            className={`${btnSoft} mt-3 w-full`}
-          >
-            {t.family.startAnother}
-          </Link>
+          <div className="mt-3 flex flex-col gap-2">
+            <Link href={allowance.atLimit ? "/unlimited?reason=start" : "/welcome?another=1"} className={`${btnSoft} w-full`}>
+              {t.family.startAnother}
+            </Link>
+            <Link
+              href={allowance.groupsAtLimit ? "/unlimited?reason=start&kind=friends" : "/welcome?another=1&kind=friends"}
+              className={`${btnSoft} w-full`}
+            >
+              {t.family.startGroup}
+            </Link>
+          </div>
           <p className="mt-2 text-[14px] text-muted">
-            {allowance.plan === "unlimited" ? t.family.unlimitedNote : t.family.freeNote(allowance.families)}
+            {allowance.plan === "unlimited"
+              ? t.family.unlimitedNote
+              : `${t.family.freeNote(allowance.families)} ${t.family.groupsNote(allowance.groups)}`}
           </p>
         </section>
 
