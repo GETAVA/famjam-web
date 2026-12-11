@@ -7,7 +7,7 @@ import { card } from "@/components/ui";
 import { getFamilyMembers, requireFamily } from "@/lib/family";
 import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
-import type { Member, Post } from "@/lib/types";
+import type { FamilySticker, Member, Post } from "@/lib/types";
 import { PostCard } from "./PostCard";
 import { challengeWeeks } from "@/lib/challenge";
 import { getT } from "@/lib/i18n/server";
@@ -24,18 +24,28 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
 
   const supabase = await createClient();
-  const { data } = await supabase
-    .from("posts")
-    .select(
-      "id, family_id, author_id, body, created_at, challenge_week, challenge_prompt, post_media(id, storage_path, kind, width, height, position), comments(id, author_id, body, created_at), hearts(member_id)",
-    )
+  const BASE =
+    "id, family_id, author_id, body, created_at, challenge_week, challenge_prompt, post_media(id, storage_path, kind, width, height, position), hearts(member_id)";
+  const feed = (cols: string) =>
+    supabase.from("posts").select(cols).eq("family_id", family.id).order("created_at", { ascending: false }).limit(30);
+  let { data, error } = await feed(`${BASE}, comments(id, author_id, body, created_at, sticker, media_path), post_reactions(member_id, sticker, media_path)`);
+  // Before the feed-stickers database update is run, load the feed without stickers.
+  if (error) ({ data, error } = await feed(`${BASE}, comments(id, author_id, body, created_at)`));
+  const posts = (data ?? []) as unknown as Post[];
+
+  const { data: stickerRows } = await supabase
+    .from("family_stickers")
+    .select("id, storage_path, label, created_by")
     .eq("family_id", family.id)
     .order("created_at", { ascending: false })
-    .limit(30);
-  const posts = (data ?? []) as Post[];
+    .limit(200);
 
   // Photos are private: make short-lived links for this page view.
-  const paths = posts.flatMap((p) => p.post_media.map((m) => m.storage_path));
+  const stickerPaths = [
+    ...(stickerRows ?? []).map((s) => s.storage_path as string),
+    ...posts.flatMap((p) => [...p.comments.map((c) => c.media_path), ...(p.post_reactions ?? []).map((r) => r.media_path)]),
+  ].filter(Boolean) as string[];
+  const paths = [...new Set([...posts.flatMap((p) => p.post_media.map((m) => m.storage_path)), ...stickerPaths])];
   const urls = new Map<string, string>();
   if (paths.length) {
     const { data: signed } = await supabase.storage.from(MEDIA_BUCKET).createSignedUrls(paths, 60 * 60 * 6);
@@ -46,6 +56,15 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     p.post_media.forEach((m) => (m.url = urls.get(m.storage_path)));
     p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
+
+  const urlRecord = Object.fromEntries(urls);
+  const familyStickers: FamilySticker[] = (stickerRows ?? []).map((s) => ({
+    id: s.id as string,
+    path: s.storage_path as string,
+    url: urls.get(s.storage_path as string) ?? null,
+    label: (s.label as string | null) ?? null,
+    created_by: (s.created_by as string | null) ?? null,
+  }));
 
   const adults = members.filter((m) => m.role === "admin" || m.role === "member");
   const activeCount = members.filter((m) => m.role !== "former").length;
@@ -139,7 +158,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <p className="mt-1 text-muted">{t.home.emptyBody}</p>
           </div>
         ) : (
-          posts.map((p) => <PostCard key={p.id} post={p} members={byId} me={me} t={t} />)
+          posts.map((p) => <PostCard key={p.id} post={p} members={byId} me={me} t={t} familyStickers={familyStickers} urls={urlRecord} />)
         )}
       </div>
     </main>

@@ -42,7 +42,11 @@ export type Comment = {
   author_id: string;
   body: string;
   created_at: string;
+  sticker?: string | null;
+  media_path?: string | null;
 };
+
+export type Reaction = { member_id: string; sticker: string; media_path: string | null };
 
 export type Post = {
   id: string;
@@ -55,6 +59,7 @@ export type Post = {
   post_media: MediaItem[];
   comments: Comment[];
   hearts: { member_id: string }[];
+  post_reactions?: Reaction[];
 };
 
 export type Message = {

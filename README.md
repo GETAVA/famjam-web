@@ -117,6 +117,11 @@ instead of "family" everywhere (`src/lib/i18n/groups.ts`), have their own photo 
 Members have fun titles (`src/lib/titles.ts`): pick your own, anyone in the space can change it, groups can make
 custom ones. Friend-group members start as "Friend"; families start with no title.
 
+## Stickers in the feed
+**SQL Editor → New query**: paste and run `supabase/migrations/20261218000000_feed_stickers.sql`.
+Comments can be a sticker (smiley next to the comment box). Hold the Love button, or tap the smiley next to it,
+to react with a sticker: one per person per post, shown under the post with counts.
+
 ## English / Español
 Every screen families see is in English and Spanish. FamJam opens in Spanish when the phone is set
 to Spanish, and anyone can switch with the English / Español button (top of the public pages, and

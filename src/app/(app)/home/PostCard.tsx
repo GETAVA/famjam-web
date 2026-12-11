@@ -1,24 +1,42 @@
 import Link from "next/link";
 import { Avatar } from "@/components/Avatar";
-import { ChatIcon, HeartIcon, SendIcon } from "@/components/Icons";
+import { ChatIcon, SendIcon } from "@/components/Icons";
 import { SubmitButton } from "@/components/SubmitButton";
 import { card } from "@/components/ui";
 import { timeAgo, type Dict } from "@/lib/i18n";
 import { localizePrompt } from "@/lib/challenge";
 import { TitleBadge } from "@/components/TitleBadge";
-import type { Member, Post } from "@/lib/types";
-import { addComment, deletePost, toggleHeart } from "../actions";
+import type { FamilySticker, Member, Post } from "@/lib/types";
+import { addComment, deletePost } from "../actions";
+import { CommentStickerButton, LoveButton } from "./FeedStickers";
+import { StickerView } from "@/components/StickerPicker";
 
-type Props = { post: Post; members: Map<string, Member>; me: Member; t: Dict };
+type Props = {
+  post: Post;
+  members: Map<string, Member>;
+  me: Member;
+  t: Dict;
+  familyStickers: FamilySticker[];
+  urls: Record<string, string>;
+};
 
-export function PostCard({ post, members, me, t }: Props) {
+export function PostCard({ post, members, me, t, familyStickers, urls }: Props) {
   const author = members.get(post.author_id);
   const authorName = author?.display_name ?? t.common.formerMember;
   const hearted = post.hearts.some((h) => h.member_id === me.id);
   const heartNames = post.hearts
-    .map((h) => (h.member_id === me.id ? t.common.you : members.get(h.member_id)?.display_name))
+    .map((h) => (h.member_id === me.id ? t.post.youObj : members.get(h.member_id)?.display_name))
     .filter(Boolean) as string[];
   const canDelete = post.author_id === me.id || me.role === "admin";
+  const reactions = post.post_reactions ?? [];
+  // Same sticker from several people shows once, with a count.
+  const grouped = [...reactions.reduce((acc, r) => {
+    const g = acc.get(r.sticker) ?? { sticker: r.sticker, media_path: r.media_path, names: [] as string[], mine: false };
+    g.names.push(r.member_id === me.id ? t.common.you : (members.get(r.member_id)?.display_name ?? t.common.formerMember));
+    g.mine ||= r.member_id === me.id;
+    acc.set(r.sticker, g);
+    return acc;
+  }, new Map<string, { sticker: string; media_path: string | null; names: string[]; mine: boolean }>()).values()];
 
   return (
     <article className={`${card} flex flex-col gap-3`}>
@@ -88,25 +106,37 @@ export function PostCard({ post, members, me, t }: Props) {
       )}
 
       <div className="flex items-center gap-2">
-        <form action={toggleHeart}>
-          <input type="hidden" name="postId" value={post.id} />
-          <input type="hidden" name="hearted" value={hearted ? "1" : "0"} />
-          <SubmitButton
-            aria-pressed={hearted}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-[16px] font-extrabold ${
-              hearted ? "bg-ember text-white" : "border-[1.5px] border-line bg-white text-lid"
-            }`}
-          >
-            <HeartIcon filled={hearted} />
-            {hearted ? t.post.loved : t.post.love}
-            {post.hearts.length > 0 && ` · ${post.hearts.length}`}
-          </SubmitButton>
-        </form>
+        <LoveButton
+          postId={post.id}
+          hearted={hearted}
+          count={post.hearts.length}
+          myReaction={reactions.find((r) => r.member_id === me.id)?.sticker ?? null}
+          familyStickers={familyStickers}
+        />
         <span className="inline-flex items-center gap-1.5 text-[15px] font-bold text-muted">
           <ChatIcon size={18} />
           {post.comments.length}
         </span>
       </div>
+
+      {grouped.length > 0 && (
+        <ul className="flex flex-wrap gap-1.5">
+          {grouped.map((g) => (
+            <li
+              key={g.sticker}
+              title={g.names.join(", ")}
+              className={`relative rounded-2xl p-0.5 ${g.mine ? "bg-peach ring-2 ring-ember/40" : "bg-cream"}`}
+            >
+              <StickerView sticker={g.sticker} url={g.media_path ? urls[g.media_path] : null} size={44} />
+              {g.names.length > 1 && (
+                <span className="absolute -bottom-1 -right-1 rounded-full bg-ember px-1.5 text-[11px] font-extrabold text-white">
+                  {g.names.length}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
 
       {heartNames.length > 0 && (
         <p className="text-[14px] text-muted">
@@ -126,7 +156,13 @@ export function PostCard({ post, members, me, t }: Props) {
                   <b>{who?.display_name ?? t.common.formerMember}</b>{" "}
                   <span className="text-[13px] text-muted">{timeAgo(c.created_at, t)}</span>
                   <br />
-                  <span className="whitespace-pre-wrap break-words">{c.body}</span>
+                  {c.sticker ? (
+                    <span className="mt-1 block">
+                      <StickerView sticker={c.sticker} url={c.media_path ? urls[c.media_path] : null} size={84} />
+                    </span>
+                  ) : (
+                    <span className="whitespace-pre-wrap break-words">{c.body}</span>
+                  )}
                 </p>
               </li>
             );
@@ -134,7 +170,8 @@ export function PostCard({ post, members, me, t }: Props) {
         </ul>
       )}
 
-      <form action={addComment} className="flex items-center gap-2">
+      <form action={addComment} className="flex items-center gap-1.5">
+        <CommentStickerButton postId={post.id} familyStickers={familyStickers} />
         <input type="hidden" name="postId" value={post.id} />
         <label className="sr-only" htmlFor={`c-${post.id}`}>
           {t.post.writeComment}

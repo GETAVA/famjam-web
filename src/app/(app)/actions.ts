@@ -290,3 +290,37 @@ export async function saveProfile(input: {
   revalidatePath("/", "layout");
   return {};
 }
+
+// ---------- Stickers in the feed ----------
+
+/** A sticker is "fj:<id>" (FamJam pack) or "custom:<id>" (the family's own, with its file path). */
+function validSticker(sticker: string, mediaPath: string | null, familyId: string) {
+  if (/^fj:[a-z_]{1,30}$/.test(sticker)) return { sticker, media_path: null };
+  if (/^custom:[0-9a-f-]{36}$/.test(sticker) && mediaPath?.startsWith(`${familyId}/stickers/`)) return { sticker, media_path: mediaPath };
+  return null;
+}
+
+export async function addStickerComment(postId: string, sticker: string, mediaPath: string | null) {
+  const { family, me } = await requireFamily();
+  const s = validSticker(sticker, mediaPath, family.id);
+  if (!s) return;
+  const supabase = await createClient();
+  const { error } = await supabase.from("comments").insert({ post_id: postId, family_id: family.id, author_id: me.id, body: "", ...s });
+  if (!error) {
+    after(() => notifyPostAuthor(postId, family.id, me.user_id, "comments", (t) => t.notif.commentSticker(me.display_name), family.name));
+  }
+  revalidatePath("/home");
+}
+
+/** Puts my sticker on a post (replacing any earlier one), or removes it when sticker is null. */
+export async function setReaction(postId: string, sticker: string | null, mediaPath: string | null) {
+  const { family, me } = await requireFamily();
+  const supabase = await createClient();
+  await supabase.from("post_reactions").delete().eq("post_id", postId).eq("member_id", me.id);
+  const s = sticker ? validSticker(sticker, mediaPath, family.id) : null;
+  if (s) {
+    const { error } = await supabase.from("post_reactions").insert({ post_id: postId, member_id: me.id, family_id: family.id, ...s });
+    if (!error) after(() => notifyPostAuthor(postId, family.id, me.user_id, "hearts", (t) => t.notif.reacted(me.display_name), family.name));
+  }
+  revalidatePath("/home");
+}

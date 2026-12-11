@@ -193,4 +193,5 @@ export const FEATURE_LABELS: Record<string, string> = {
   unlimited_requested: "Asked for Unlimited",
   challenge_entry: "Photo challenge entries",
   challenge_vote: "Photo challenge votes",
+  sticker_reaction: "Sticker reactions",
 };
