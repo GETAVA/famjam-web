@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Avatar } from "@/components/Avatar";
-import { AVATAR_COLORS, AVATAR_ICONS, AvatarGlyph, iconLabel } from "@/components/AvatarIcons";
+import { AVATAR_COLORS, AVATAR_ICONS, AvatarGlyph } from "@/components/AvatarIcons";
+import { useT } from "@/components/LangProvider";
 import { BackIcon, CameraIcon } from "@/components/Icons";
 import { btnPrimary, btnSecondary, field, label } from "@/components/ui";
 import { getBrowserClient } from "@/lib/supabase/client";
@@ -49,6 +50,7 @@ export function ProfileEditor({
   myMemberships: { memberId: string; familyId: string; familyName: string }[];
 }) {
   const router = useRouter();
+  const t = useT();
   const [name, setName] = useState(member.name);
   const [relationship, setRelationship] = useState(member.relationship);
   const [color, setColor] = useState(member.color);
@@ -60,7 +62,6 @@ export function ProfileEditor({
   const [error, setError] = useState<string | null>(null);
 
   const shownUrl = photo?.preview ?? (removePhoto ? null : member.url);
-  const who = member.isSelf ? "your" : `${member.name.split(" ")[0]}’s`;
 
   async function onPhoto(files: FileList | null) {
     const file = files?.[0];
@@ -72,7 +73,7 @@ export function ProfileEditor({
       setPhoto({ blob, preview: URL.createObjectURL(blob) });
       setRemovePhoto(false);
     } catch {
-      setError("That photo couldn't be opened. Try a different one.");
+      setError(t.profile.photoFailed);
     }
   }
 
@@ -114,17 +115,17 @@ export function ProfileEditor({
     } catch (e) {
       setBusy(false);
       const msg = e instanceof Error ? e.message : "";
-      setError(msg && !/fetch|network|photo/i.test(msg) ? msg : "Couldn't save right now. Check your connection and try again.");
+      setError(msg && !/fetch|network|photo/i.test(msg) ? msg : t.profile.saveFailed);
     }
   }
 
   return (
     <main className="flex flex-col pb-6">
       <header className="flex items-center gap-2 px-3 pb-2 pt-4">
-        <Link href="/family" aria-label="Back to family" className="flex h-12 w-12 items-center justify-center rounded-full">
+        <Link href="/family" aria-label={t.profile.backToFamily} className="flex h-12 w-12 items-center justify-center rounded-full">
           <BackIcon />
         </Link>
-        <h1 className="font-display text-[22px] font-semibold">{member.isSelf ? "Your profile" : `${member.name}’s profile`}</h1>
+        <h1 className="font-display text-[22px] font-semibold">{member.isSelf ? t.profile.titleSelf : t.profile.titleOther(member.name)}</h1>
       </header>
 
       <div className="flex flex-col gap-6 px-4">
@@ -133,7 +134,7 @@ export function ProfileEditor({
           <div className="flex flex-wrap justify-center gap-2">
             <label htmlFor="photo" className={`${btnPrimary} cursor-pointer`}>
               <CameraIcon size={22} />
-              {shownUrl ? "Change photo" : "Add a photo"}
+              {shownUrl ? t.profile.changePhoto : t.profile.addPhoto}
             </label>
             <input id="photo" type="file" accept="image/*" className="sr-only" onChange={(e) => onPhoto(e.target.files)} disabled={busy} />
             {shownUrl && (
@@ -147,20 +148,20 @@ export function ProfileEditor({
                   setRemovePhoto(true);
                 }}
               >
-                Remove photo
+                {t.profile.removePhoto}
               </button>
             )}
           </div>
         </div>
 
         <fieldset>
-          <legend className="mb-2 font-display text-[20px] font-semibold">Or pick an icon</legend>
+          <legend className="mb-2 font-display text-[20px] font-semibold">{t.profile.pickIcon}</legend>
           <div className="grid grid-cols-5 gap-2 sm:grid-cols-7">
             <button
               type="button"
               onClick={() => chooseIcon(null)}
               aria-pressed={!icon && !shownUrl}
-              aria-label="Just my initial"
+              aria-label={t.profile.justInitial}
               className={`flex aspect-square items-center justify-center rounded-2xl border-2 text-[20px] font-extrabold ${
                 !icon && !shownUrl ? "border-ember bg-peach" : "border-line bg-white"
               }`}
@@ -173,7 +174,7 @@ export function ProfileEditor({
                 type="button"
                 onClick={() => chooseIcon(n)}
                 aria-pressed={icon === n && !shownUrl}
-                aria-label={iconLabel(n)}
+                aria-label={t.profile.icons[n] ?? n}
                 className={`flex aspect-square items-center justify-center rounded-2xl border-2 text-lid ${
                   icon === n && !shownUrl ? "border-ember bg-peach" : "border-line bg-white"
                 }`}
@@ -185,7 +186,7 @@ export function ProfileEditor({
         </fieldset>
 
         <fieldset>
-          <legend className="mb-2 font-display text-[20px] font-semibold">Color</legend>
+          <legend className="mb-2 font-display text-[20px] font-semibold">{t.profile.color}</legend>
           <div className="flex flex-wrap gap-3">
             {AVATAR_COLORS.map((c) => (
               <button
@@ -193,7 +194,7 @@ export function ProfileEditor({
                 type="button"
                 onClick={() => setColor(c)}
                 aria-pressed={color === c}
-                aria-label={`Color ${AVATAR_COLORS.indexOf(c) + 1}`}
+                aria-label={t.profile.colorN(AVATAR_COLORS.indexOf(c) + 1)}
                 className="h-12 w-12 rounded-full"
                 style={{ background: c, boxShadow: color === c ? `0 0 0 3px #FFF6EE, 0 0 0 6px ${c}` : undefined }}
               />
@@ -204,13 +205,13 @@ export function ProfileEditor({
         <div className="flex flex-col gap-4">
           <div>
             <label htmlFor="name" className={label}>
-              Name in {familyName}
+              {t.profile.nameIn(familyName)}
             </label>
             <input id="name" value={name} onChange={(e) => setName(e.target.value)} maxLength={60} className={field} />
           </div>
           <div>
             <label htmlFor="rel" className={label}>
-              {member.isSelf ? "Who you are to them" : "Label"} <span className="font-semibold text-muted">(optional)</span>
+              {member.isSelf ? t.profile.whoToThem : t.profile.label} <span className="font-semibold text-muted">{t.common.optional}</span>
             </label>
             <input id="rel" value={relationship} onChange={(e) => setRelationship(e.target.value)} maxLength={40} className={field} />
           </div>
@@ -220,7 +221,7 @@ export function ProfileEditor({
           <label className="flex items-start gap-3 rounded-2xl bg-white p-4">
             <input type="checkbox" checked={applyAll} onChange={(e) => setApplyAll(e.target.checked)} className="mt-1 h-6 w-6 accent-[#C2410C]" />
             <span>
-              <b>Use this picture in all my families</b>
+              <b>{t.profile.useEverywhere}</b>
               <span className="block text-[15px] text-muted">{myMemberships.map((m) => m.familyName).join(", ")}</span>
             </span>
           </label>
@@ -232,7 +233,7 @@ export function ProfileEditor({
           </p>
         )}
         <button type="button" onClick={onSave} disabled={busy || !name.trim()} className={`${btnPrimary} disabled:opacity-60`}>
-          {busy ? "Saving…" : `Save ${who} profile`}
+          {busy ? t.profile.saving : member.isSelf ? t.profile.saveSelf : t.profile.saveOther(member.name.split(" ")[0] ?? member.name)}
         </button>
       </div>
     </main>

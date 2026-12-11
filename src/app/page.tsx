@@ -3,53 +3,50 @@ import { redirect } from "next/navigation";
 import { JarLogo, Wordmark } from "@/components/JarLogo";
 import { btnPrimary } from "@/components/ui";
 import { getUser } from "@/lib/family";
+import { getT } from "@/lib/i18n/server";
+import { LanguageToggle } from "@/components/LanguageToggle";
 
 export default async function Landing() {
   if (await getUser()) redirect("/home");
+  const t = await getT();
 
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 py-10">
       <div className="flex items-center gap-3">
         <JarLogo size={44} />
         <Wordmark className="text-[30px]" />
+        <LanguageToggle className="ml-auto" />
       </div>
 
       <section className="mt-12 flex flex-col gap-4">
         <h1 className="font-display text-[38px] font-semibold leading-[1.1]">
-          Preserving the family moments that matter.
+          {t.landing.headline}
         </h1>
-        <p className="text-[18px] text-muted">
-          One private place for your family&rsquo;s photos, videos and chat — instead of a messy group text. Only
-          the people you invite can see anything.
-        </p>
+        <p className="text-[18px] text-muted">{t.landing.intro}</p>
       </section>
 
       <ul className="mt-8 flex flex-col gap-3 text-[17px]">
-        {[
-          "Share photos and videos with just your family",
-          "One family chat for parents, grandparents, aunts and cousins",
-          "No ads. No strangers. Never public.",
-        ].map((t) => (
-          <li key={t} className="flex items-start gap-3">
+        {t.landing.bullets.map((b) => (
+          <li key={b} className="flex items-start gap-3">
             <span aria-hidden="true" className="mt-2 h-2.5 w-2.5 shrink-0 rounded-full bg-jam" />
-            {t}
+            {b}
           </li>
         ))}
       </ul>
 
       <div className="mt-auto flex flex-col gap-3 pt-10">
         <Link href="/login" className={btnPrimary}>
-          Start your family&rsquo;s FamJam
+          {t.landing.start}
         </Link>
         <Link href="/login" className="min-h-11 text-center font-bold text-ember underline underline-offset-4">
-          I already have an account
+          {t.landing.haveAccount}
         </Link>
         <p className="text-center text-[15px] text-muted">
-          Got invited? Just tap the link in your text message.
+          {t.landing.invited}
         </p>
         <p className="flex justify-center gap-4 pt-2 text-[14px] font-bold text-muted">
-          <Link href="/privacy" className="underline underline-offset-4">Privacy</Link>
-          <Link href="/terms" className="underline underline-offset-4">Terms</Link>
+          <Link href="/privacy" className="underline underline-offset-4">{t.common.privacy}</Link>
+          <Link href="/terms" className="underline underline-offset-4">{t.common.terms}</Link>
         </p>
       </div>
     </main>

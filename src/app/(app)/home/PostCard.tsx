@@ -3,18 +3,19 @@ import { Avatar } from "@/components/Avatar";
 import { ChatIcon, HeartIcon, SendIcon } from "@/components/Icons";
 import { SubmitButton } from "@/components/SubmitButton";
 import { card } from "@/components/ui";
-import { timeAgo } from "@/lib/format";
+import { timeAgo, type Dict } from "@/lib/i18n";
+import { localizePrompt } from "@/lib/challenge";
 import type { Member, Post } from "@/lib/types";
 import { addComment, deletePost, toggleHeart } from "../actions";
 
-type Props = { post: Post; members: Map<string, Member>; me: Member };
+type Props = { post: Post; members: Map<string, Member>; me: Member; t: Dict };
 
-export function PostCard({ post, members, me }: Props) {
+export function PostCard({ post, members, me, t }: Props) {
   const author = members.get(post.author_id);
-  const authorName = author?.display_name ?? "Former member";
+  const authorName = author?.display_name ?? t.common.formerMember;
   const hearted = post.hearts.some((h) => h.member_id === me.id);
   const heartNames = post.hearts
-    .map((h) => (h.member_id === me.id ? "You" : members.get(h.member_id)?.display_name))
+    .map((h) => (h.member_id === me.id ? t.common.you : members.get(h.member_id)?.display_name))
     .filter(Boolean) as string[];
   const canDelete = post.author_id === me.id || me.role === "admin";
 
@@ -28,7 +29,7 @@ export function PostCard({ post, members, me }: Props) {
             {author?.relationship && <span className="font-semibold text-muted"> · {author.relationship}</span>}
           </p>
           <p className="text-[14px] text-muted">
-            <time dateTime={post.created_at}>{timeAgo(post.created_at)}</time>
+            <time dateTime={post.created_at}>{timeAgo(post.created_at, t)}</time>
           </p>
         </div>
         {canDelete && (
@@ -36,10 +37,10 @@ export function PostCard({ post, members, me }: Props) {
             <input type="hidden" name="postId" value={post.id} />
             <SubmitButton
               className="min-h-11 rounded-xl px-2 text-[14px] font-bold text-muted"
-              aria-label="Delete this post"
-              pendingText="Deleting…"
+              aria-label={t.post.deleteLabel}
+              pendingText={t.post.deleting}
             >
-              Delete
+              {t.post.delete}
             </SubmitButton>
           </form>
         )}
@@ -47,7 +48,7 @@ export function PostCard({ post, members, me }: Props) {
 
       {post.challenge_prompt && (
         <Link href="/games" className="self-start rounded-full bg-peach px-3 py-1 text-[14px] font-extrabold text-lid-soft">
-          Photo challenge: {post.challenge_prompt}
+          {t.post.challenge(localizePrompt(post.challenge_prompt, t.lang))}
         </Link>
       )}
       {post.body && <p className="whitespace-pre-wrap text-[17px] leading-relaxed">{post.body}</p>}
@@ -57,7 +58,7 @@ export function PostCard({ post, members, me }: Props) {
           {post.post_media.map((m) =>
             !m.url ? (
               <div key={m.id} className="flex aspect-square items-center justify-center rounded-2xl bg-peach text-muted">
-                Unavailable
+                {t.common.unavailable}
               </div>
             ) : m.kind === "video" ? (
               <video
@@ -73,7 +74,7 @@ export function PostCard({ post, members, me }: Props) {
               <img
                 key={m.id}
                 src={m.url}
-                alt={`Photo shared by ${authorName}`}
+                alt={t.common.photoBy(authorName)}
                 loading="lazy"
                 width={m.width ?? undefined}
                 height={m.height ?? undefined}
@@ -95,7 +96,7 @@ export function PostCard({ post, members, me }: Props) {
             }`}
           >
             <HeartIcon filled={hearted} />
-            {hearted ? "Loved" : "Love"}
+            {hearted ? t.post.loved : t.post.love}
             {post.hearts.length > 0 && ` · ${post.hearts.length}`}
           </SubmitButton>
         </form>
@@ -107,8 +108,8 @@ export function PostCard({ post, members, me }: Props) {
 
       {heartNames.length > 0 && (
         <p className="text-[14px] text-muted">
-          Loved by {heartNames.slice(0, 3).join(", ")}
-          {heartNames.length > 3 && ` and ${heartNames.length - 3} more`}
+          {t.post.lovedBy} {heartNames.slice(0, 3).join(", ")}
+          {heartNames.length > 3 && t.post.andMore(heartNames.length - 3)}
         </p>
       )}
 
@@ -120,8 +121,8 @@ export function PostCard({ post, members, me }: Props) {
               <li key={c.id} className="flex gap-2.5 rounded-2xl bg-cream p-3">
                 <Avatar name={who?.display_name ?? "?"} color={who?.avatar_color ?? "#7A4B35"} url={who?.avatar_url} icon={who?.avatar_icon} size={34} />
                 <p className="min-w-0 text-[16px] leading-snug">
-                  <b>{who?.display_name ?? "Former member"}</b>{" "}
-                  <span className="text-[13px] text-muted">{timeAgo(c.created_at)}</span>
+                  <b>{who?.display_name ?? t.common.formerMember}</b>{" "}
+                  <span className="text-[13px] text-muted">{timeAgo(c.created_at, t)}</span>
                   <br />
                   <span className="whitespace-pre-wrap break-words">{c.body}</span>
                 </p>
@@ -134,7 +135,7 @@ export function PostCard({ post, members, me }: Props) {
       <form action={addComment} className="flex items-center gap-2">
         <input type="hidden" name="postId" value={post.id} />
         <label className="sr-only" htmlFor={`c-${post.id}`}>
-          Write a comment
+          {t.post.writeComment}
         </label>
         <input
           id={`c-${post.id}`}
@@ -142,11 +143,11 @@ export function PostCard({ post, members, me }: Props) {
           required
           maxLength={2000}
           autoComplete="off"
-          placeholder="Write a comment…"
+          placeholder={t.post.commentPh}
           className="min-h-11 min-w-0 flex-1 rounded-full border-[1.5px] border-line bg-cream px-4 text-[16px] focus:border-ember focus:outline-none"
         />
         <SubmitButton
-          aria-label="Send comment"
+          aria-label={t.post.sendComment}
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-ember text-white"
         >
           <SendIcon size={20} />

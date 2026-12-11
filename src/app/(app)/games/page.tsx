@@ -10,8 +10,11 @@ import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import type { Member } from "@/lib/types";
 import { castVote } from "../actions";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Games" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.games };
+}
 
 type Entry = {
   id: string;
@@ -26,7 +29,8 @@ export default async function GamesPage() {
   const { family, me } = await requireFamily();
   const members = await getFamilyMembers(family.id);
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
-  const { current, previous, daysLeft } = challengeWeeks();
+  const t = await getT();
+  const { current, previous, daysLeft } = challengeWeeks(new Date(), t.lang);
 
   const supabase = await createClient();
   const [{ data: entryRows }, { data: voteRows }] = await Promise.all([
@@ -68,19 +72,18 @@ export default async function GamesPage() {
   return (
     <main>
       <header className="px-5 pb-3 pt-6">
-        <h1 className="font-display text-[26px] font-semibold leading-tight">Family games</h1>
-        <p className="text-[14px] font-semibold text-muted">Play together, near or far</p>
+        <h1 className="font-display text-[26px] font-semibold leading-tight">{t.games.title}</h1>
+        <p className="text-[14px] font-semibold text-muted">{t.games.sub}</p>
       </header>
 
       <div className="flex flex-col gap-4 px-4">
         <section className="flex flex-col gap-3 rounded-[24px] bg-ember p-5 text-white">
           <p className="text-[13px] font-extrabold uppercase tracking-wider">
-            Photo challenge · {current.startLabel}–{current.endLabel}
+            {t.games.challengeLabel(current.startLabel, current.endLabel)}
           </p>
           <h2 className="font-display text-[30px] font-semibold leading-tight">{current.prompt}</h2>
           <p className="text-[16px]">
-            Everyone shares one photo. Vote for your favorite — the winner is crowned next week.{" "}
-            {daysLeft === 0 ? "Last day!" : `${daysLeft} ${daysLeft === 1 ? "day" : "days"} left.`}
+            {t.games.how} {daysLeft === 0 ? t.games.lastDay : t.games.daysLeft(daysLeft)}
           </p>
           <div className="flex items-center gap-3">
             <div className="flex">
@@ -91,22 +94,22 @@ export default async function GamesPage() {
               ))}
             </div>
             <p className="text-[15px] font-bold">
-              {entries.length === 0 ? "No entries yet — be the first!" : `${entrants.size} of ${adults.length} entered`}
+              {entries.length === 0 ? t.games.noEntries : t.games.entered(entrants.size, adults.length)}
             </p>
           </div>
           {iEntered ? (
-            <p className="rounded-2xl bg-white/15 px-4 py-3 font-bold">You&rsquo;re in! Now vote for a favorite below.</p>
+            <p className="rounded-2xl bg-white/15 px-4 py-3 font-bold">{t.games.youreIn}</p>
           ) : (
             <Link href="/post/new?challenge=1" className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-white px-5 text-[17px] font-extrabold text-ember">
               <CameraIcon size={22} />
-              Add my photo
+              {t.games.addMyPhoto}
             </Link>
           )}
         </section>
 
         {entries.length > 0 && (
           <section className={card}>
-            <h2 className="mb-3 font-display text-[21px] font-semibold">This week&rsquo;s entries</h2>
+            <h2 className="mb-3 font-display text-[21px] font-semibold">{t.games.entries}</h2>
             <ul className="grid grid-cols-2 gap-3">
               {entries.map((e) => {
                 const who = byId.get(e.author_id);
@@ -122,12 +125,12 @@ export default async function GamesPage() {
                           <video src={url} muted playsInline controls preload="metadata" className="h-full w-full object-cover" />
                         ) : (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={url} alt={`${who?.display_name ?? "A family member"}'s entry`} loading="lazy" className="h-full w-full object-cover" />
+                          <img src={url} alt={t.common.entryBy(who?.display_name ?? t.common.aFamilyMember)} loading="lazy" className="h-full w-full object-cover" />
                         ))}
                     </div>
                     <div className="flex items-center gap-2">
                       <Avatar name={who?.display_name ?? "?"} color={who?.avatar_color ?? "#7A4B35"} url={who?.avatar_url} icon={who?.avatar_icon} size={28} />
-                      <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{mine ? "You" : who?.display_name}</span>
+                      <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{mine ? t.common.you : who?.display_name}</span>
                       <span className="text-[14px] font-bold tabular-nums text-muted">{voteCount(e.id)}</span>
                     </div>
                     {!mine && (
@@ -140,7 +143,7 @@ export default async function GamesPage() {
                           }`}
                         >
                           <HeartIcon size={18} filled={voted} />
-                          {voted ? "My favorite" : "Vote"}
+                          {voted ? t.games.myFavorite : t.games.vote}
                         </SubmitButton>
                       </form>
                     )}
@@ -153,39 +156,39 @@ export default async function GamesPage() {
 
         <section className={`${card} flex flex-col gap-3`}>
           <h2 className="flex items-center gap-2 font-display text-[21px] font-semibold">
-            <TrophyIcon className="text-ember" /> Last week: {previous.prompt}
+            <TrophyIcon className="text-ember" /> {t.games.lastWeek(previous.prompt)}
           </h2>
           {winner && winnerAuthor ? (
             <div className="flex items-center gap-3">
               {winnerMedia && urls.get(winnerMedia.storage_path) && winnerMedia.kind === "image" ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={urls.get(winnerMedia.storage_path)} alt="Winning photo" className="h-24 w-24 rounded-2xl object-cover" />
+                <img src={urls.get(winnerMedia.storage_path)} alt={t.games.winningPhoto} className="h-24 w-24 rounded-2xl object-cover" />
               ) : (
                 <Avatar name={winnerAuthor.display_name} color={winnerAuthor.avatar_color} url={winnerAuthor.avatar_url} icon={winnerAuthor.avatar_icon} size={72} />
               )}
               <p className="text-[17px]">
-                <b>{winner.e.author_id === me.id ? "You won!" : `${winnerAuthor.display_name} won!`}</b>
+                <b>{winner.e.author_id === me.id ? t.games.youWon : t.games.won(winnerAuthor.display_name)}</b>
                 <br />
                 <span className="text-muted">
-                  {winner.n} {winner.n === 1 ? "vote" : "votes"} · {lastWeek.length} {lastWeek.length === 1 ? "entry" : "entries"}
+                  {t.games.votesEntries(winner.n, lastWeek.length)}
                 </span>
               </p>
             </div>
           ) : (
             <p className="text-muted">
-              {lastWeek.length ? "No votes last week — remember to vote this week!" : "No entries last week. This week is a fresh start!"}
+              {lastWeek.length ? t.games.noVotes : t.games.noEntriesLast}
             </p>
           )}
         </section>
 
         <section className={card}>
-          <h2 className="font-display text-[21px] font-semibold">More games coming soon</h2>
-          <p className="mt-1 text-muted">Family Trivia (questions about your own family) and a daily word puzzle with a family scoreboard.</p>
+          <h2 className="font-display text-[21px] font-semibold">{t.games.moreSoon}</h2>
+          <p className="mt-1 text-muted">{t.games.moreSoonBody}</p>
         </section>
 
         {!iEntered && entries.length > 0 && (
           <Link href="/post/new?challenge=1" className={btnPrimary}>
-            <CameraIcon size={22} /> Add my photo
+            <CameraIcon size={22} /> {t.games.addMyPhoto}
           </Link>
         )}
       </div>

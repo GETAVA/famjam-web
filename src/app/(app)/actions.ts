@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { requireFamily } from "@/lib/family";
-import { friendlyError } from "@/lib/format";
+import { friendlyError } from "@/lib/i18n";
+import { getT } from "@/lib/i18n/server";
 import { challengeWeeks } from "@/lib/challenge";
 
 // ---------- Feed ----------
@@ -13,10 +14,11 @@ export type NewMedia = { path: string; kind: "image" | "video"; width?: number; 
 
 export async function createPost(input: { body: string; media: NewMedia[]; challenge?: boolean }): Promise<{ error?: string }> {
   const { family, me } = await requireFamily();
+  const tr = await getT();
   const body = input.body.trim().slice(0, 4000);
   const media = input.media.filter((m) => m.path.startsWith(`${family.id}/`)).slice(0, 10);
-  if (!body && media.length === 0) return { error: "Add a photo, a video or a few words first." };
-  if (input.challenge && media.length === 0) return { error: "Add a photo for the challenge first." };
+  if (!body && media.length === 0) return { error: tr.composer.errEmpty };
+  if (input.challenge && media.length === 0) return { error: tr.composer.errChallenge };
   const week = input.challenge ? challengeWeeks().current : null;
 
   const supabase = await createClient();
@@ -27,11 +29,11 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
       author_id: me.id,
       body,
       challenge_week: week?.key ?? null,
-      challenge_prompt: week?.prompt ?? null,
+      challenge_prompt: week?.promptEn ?? null,
     })
     .select("id")
     .single();
-  if (error || !post) return { error: friendlyError(error?.message) };
+  if (error || !post) return { error: friendlyError(error?.message, tr) };
 
   if (media.length) {
     const { error: mediaError } = await supabase.from("post_media").insert(
@@ -45,7 +47,7 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
         position: i,
       })),
     );
-    if (mediaError) return { error: friendlyError(mediaError.message) };
+    if (mediaError) return { error: friendlyError(mediaError.message, tr) };
   }
   revalidatePath("/home");
   if (week) revalidatePath("/games");
@@ -72,7 +74,7 @@ export async function shareMemory(formData: FormData) {
     .insert({
       family_id: family.id,
       author_id: me.id,
-      body: `On this day, ${years} ${years === 1 ? "year" : "years"} ago`,
+      body: (await getT()).memories.repostBody(years),
     })
     .select("id")
     .single();
@@ -151,7 +153,8 @@ export async function addKid(_prev: FamilyFormState, formData: FormData): Promis
   const { family, me } = await requireFamily();
   const name = String(formData.get("name") ?? "").trim().slice(0, 60);
   const relationship = String(formData.get("relationship") ?? "").trim().slice(0, 40);
-  if (!name) return { error: "Please enter the child's name." };
+  const tr = await getT();
+  if (!name) return { error: tr.family.errChildName };
   const supabase = await createClient();
   const { error } = await supabase.from("family_members").insert({
     family_id: family.id,
@@ -161,9 +164,9 @@ export async function addKid(_prev: FamilyFormState, formData: FormData): Promis
     role: "kid",
     managed_by: me.id,
   });
-  if (error) return { error: friendlyError(error.message) };
+  if (error) return { error: friendlyError(error.message, tr) };
   revalidatePath("/family");
-  return { ok: `Added ${name}.` };
+  return { ok: tr.family.added(name) };
 }
 
 export async function removeMember(formData: FormData) {
@@ -205,7 +208,8 @@ export async function saveProfile(input: {
   const icon = input.icon && (AVATAR_ICONS as readonly string[]).includes(input.icon) ? input.icon : null;
   const color = AVATAR_COLORS.includes(input.color) ? input.color : me.avatar_color;
   const name = input.displayName.trim().slice(0, 60);
-  if (!name) return { error: "Please enter a name." };
+  const tr = await getT();
+  if (!name) return { error: tr.profile.errName };
 
   // Only the edited profile, or the person's own profiles in their other families.
   const allowed = new Set([input.editedMemberId, ...memberships.map((m) => m.id)]);
@@ -216,13 +220,13 @@ export async function saveProfile(input: {
     .from("family_members")
     .update({ display_name: name, relationship: input.relationship.trim().slice(0, 40) || null })
     .eq("id", input.editedMemberId);
-  if (error) return { error: friendlyError(error.message) };
+  if (error) return { error: friendlyError(error.message, tr) };
 
   for (const t of targets) {
     const changes: Record<string, string | null> = { avatar_icon: icon, avatar_color: color };
     if (t.avatarPath !== undefined) changes.avatar_path = t.avatarPath;
     const { error: e } = await supabase.from("family_members").update(changes).eq("id", t.memberId);
-    if (e) return { error: friendlyError(e.message) };
+    if (e) return { error: friendlyError(e.message, tr) };
   }
   revalidatePath("/", "layout");
   return {};

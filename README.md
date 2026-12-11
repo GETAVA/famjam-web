@@ -88,6 +88,13 @@ People who join through a family invite link are counted as "Family invite link"
 3. **Settings → Domains** → add `joinfamjam.com` (and `www.joinfamjam.com` → redirect to it).
 4. Redeploy.
 
+## English / Español
+Every screen families see is in English and Spanish. FamJam opens in Spanish when the phone is set
+to Spanish, and anyone can switch with the English / Español button (top of the public pages, and
+"Language · Idioma" on the Family tab). Text lives in `src/lib/i18n/en.ts` and `es.ts`, which must have the same keys.
+The admin dashboard stays in English. The sign-in email is bilingual: re-paste
+`supabase/email-templates/magic-link.html` into Supabase after changing it.
+
 ## Local development
 
 ```bash

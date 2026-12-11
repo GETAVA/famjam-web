@@ -4,15 +4,17 @@ import { useActionState } from "react";
 import { joinFamily, type JoinState } from "./actions";
 import { SubmitButton } from "@/components/SubmitButton";
 import { btnPrimary, field, label } from "@/components/ui";
+import { useT } from "@/components/LangProvider";
 
 export function JoinForm({ code, familyName, suggestedName }: { code: string; familyName: string; suggestedName: string }) {
   const [state, action] = useActionState<JoinState, FormData>(joinFamily, {});
+  const t = useT();
   return (
     <form action={action} className="flex flex-col gap-4">
       <input type="hidden" name="code" value={code} />
       <div>
         <label htmlFor="displayName" className={label}>
-          Your name, the way your family says it
+          {t.join.nameLabel}
         </label>
         <input
           id="displayName"
@@ -20,23 +22,23 @@ export function JoinForm({ code, familyName, suggestedName }: { code: string; fa
           required
           maxLength={60}
           defaultValue={suggestedName}
-          placeholder="Grandma Linda"
+          placeholder={t.join.namePh}
           className={field}
         />
       </div>
       <div>
         <label htmlFor="relationship" className={label}>
-          Who are you to them? <span className="font-semibold text-muted">(optional)</span>
+          {t.join.whoLabel} <span className="font-semibold text-muted">{t.common.optional}</span>
         </label>
-        <input id="relationship" name="relationship" maxLength={40} placeholder="Mike's mom" className={field} />
+        <input id="relationship" name="relationship" maxLength={40} placeholder={t.join.whoPh} className={field} />
       </div>
       {state.error && (
         <p role="alert" className="font-bold text-ember">
           {state.error}
         </p>
       )}
-      <SubmitButton className={btnPrimary} pendingText="Joining…">
-        Join {familyName}
+      <SubmitButton className={btnPrimary} pendingText={t.join.joining}>
+        {t.join.joinName(familyName)}
       </SubmitButton>
     </form>
   );

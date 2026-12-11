@@ -1,10 +1,13 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { getFamilyMembers, requireFamily } from "@/lib/family";
 import { createClient } from "@/lib/supabase/server";
 import type { Message } from "@/lib/types";
 import { ChatRoom } from "./ChatRoom";
 
-export const metadata: Metadata = { title: "Family chat" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.chat };
+}
 
 export default async function ChatPage() {
   const { family, me } = await requireFamily();

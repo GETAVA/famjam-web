@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { safeNext } from "@/lib/format";
 import { siteUrl } from "@/lib/family";
 import { SOURCE_COOKIE, decodeAttribution } from "@/lib/attribution";
+import { getT } from "@/lib/i18n/server";
 
 export type LoginState = { step: "email" | "code"; email?: string; error?: string; notice?: string };
 
@@ -13,13 +14,14 @@ const NEXT_COOKIE = "fj_next";
 
 export async function loginAction(prev: LoginState, formData: FormData): Promise<LoginState> {
   const intent = String(formData.get("intent") ?? "send");
+  const t = await getT();
 
   if (intent === "restart") return { step: "email" };
 
   if (intent === "send") {
     const email = String(formData.get("email") ?? "").trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return { step: "email", email, error: "Please enter a valid email address." };
+      return { step: "email", email, error: t.login.invalidEmail };
     }
     // Remember where to go after the link is tapped (e.g. an invite page).
     const next = safeNext(String(formData.get("next") ?? ""));
@@ -43,7 +45,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
       options: {
         emailRedirectTo: `${origin}/auth/confirm`,
         shouldCreateUser: true,
-        data: { signup_source: source.source, signup_campaign: source.campaign, signup_content: source.content },
+        data: { signup_source: source.source, signup_campaign: source.campaign, signup_content: source.content, lang: t.lang },
       },
     });
     if (error) {
@@ -52,8 +54,8 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
         step: "email",
         email,
         error: tooMany
-          ? "Too many tries. Please wait a minute, then try again."
-          : "We couldn't send the email. Please check the address and try again.",
+          ? t.login.tooMany
+          : t.login.couldntSend,
       };
     }
     return { step: "code", email };
@@ -63,7 +65,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
   const email = String(formData.get("email") ?? prev.email ?? "").trim().toLowerCase();
   const token = String(formData.get("code") ?? "").replace(/\D/g, "");
   if (token.length < 6) {
-    return { step: "code", email, error: "Please enter the code from the email." };
+    return { step: "code", email, error: t.login.enterCode };
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ email, token, type: "email" });
@@ -71,7 +73,7 @@ export async function loginAction(prev: LoginState, formData: FormData): Promise
     return {
       step: "code",
       email,
-      error: "That code didn't work. Use the code from the newest email, or send a new one.",
+      error: t.login.badCode,
     };
   }
   const store = await cookies();

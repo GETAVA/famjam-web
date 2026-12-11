@@ -4,6 +4,7 @@ import { useState } from "react";
 import { SendIcon } from "@/components/Icons";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { track } from "@/components/Tracker";
+import { useT } from "@/components/LangProvider";
 
 export function InviteCard({
   link,
@@ -16,8 +17,9 @@ export function InviteCard({
   senderName: string;
   familyId: string;
 }) {
+  const t = useT();
   const [copied, setCopied] = useState(false);
-  const message = `${senderName} invited you to ${familyName} on FamJam — our private family space for photos and chat. Tap to join: ${link}`;
+  const message = t.family.inviteMessage(senderName, familyName, link);
   // "sms:?&body=" opens the Messages app with the text filled in (works on iPhone and Android).
   const smsHref = `sms:?&body=${encodeURIComponent(message)}`;
 
@@ -28,7 +30,7 @@ export function InviteCard({
       setCopied(true);
       setTimeout(() => setCopied(false), 2500);
     } catch {
-      window.prompt("Copy this invite link:", link);
+      window.prompt(t.family.copyPrompt, link);
     }
   }
 
@@ -36,7 +38,7 @@ export function InviteCard({
     if (navigator.share) {
       track("invite_sent", { method: "share" }, familyId);
       try {
-        await navigator.share({ title: `Join ${familyName} on FamJam`, text: message });
+        await navigator.share({ title: t.family.inviteShareTitle(familyName), text: message });
       } catch {
         // Person closed the share sheet.
       }
@@ -47,19 +49,19 @@ export function InviteCard({
 
   return (
     <section className="flex flex-col gap-3 rounded-[22px] bg-peach p-4">
-      <h2 className="font-display text-[21px] font-semibold">Invite family by text</h2>
-      <p>They tap the link and they&rsquo;re in. No app store, no password to remember.</p>
+      <h2 className="font-display text-[21px] font-semibold">{t.family.inviteTitle}</h2>
+      <p>{t.family.inviteBody}</p>
       <div className="flex flex-wrap gap-2">
         <a href={smsHref} onClick={() => track("invite_sent", { method: "text" }, familyId)} className={`${btnPrimary} flex-[1.4]`}>
           <SendIcon size={20} />
-          Send a text invite
+          {t.family.sendText}
         </a>
         <button type="button" onClick={copy} className={`${btnSecondary} flex-1`}>
-          {copied ? "Copied!" : "Copy link"}
+          {copied ? t.family.copied : t.family.copyLink}
         </button>
       </div>
       <button type="button" onClick={share} className="min-h-11 self-start font-bold text-ember underline underline-offset-4">
-        Share another way (email, WhatsApp…)
+        {t.family.shareOther}
       </button>
       <p className="break-all rounded-xl bg-white/70 px-3 py-2 text-[14px] text-muted">{link}</p>
     </section>

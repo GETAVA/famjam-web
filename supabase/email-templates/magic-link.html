@@ -1,30 +1,40 @@
 <!--
-  FamJam sign-in email. Paste this into Supabase → Authentication → Emails
+  FamJam sign-in email (English + Español). Paste this into Supabase → Authentication → Emails
   (Email Templates) for BOTH "Magic Link" and "Confirm signup".
-  Subject line to use:  Your FamJam sign-in link
+  Subject line to use:  Your FamJam sign-in link · Tu enlace para entrar a FamJam
 -->
 <div style="font-family: Arial, Helvetica, sans-serif; background:#FFF6EE; padding:32px 16px; color:#431407;">
   <div style="max-width:480px; margin:0 auto; background:#FFFFFF; border-radius:20px; padding:32px 28px;">
     <p style="font-size:26px; font-weight:bold; margin:0 0 4px;">
       Fam<span style="color:#C2410C;">Jam</span>
     </p>
-    <h1 style="font-size:22px; margin:16px 0 8px;">Tap to sign in</h1>
-    <p style="font-size:17px; line-height:1.5; margin:0 0 24px;">
+    <h1 style="font-size:22px; margin:16px 0 4px;">Tap to sign in</h1>
+    <p style="font-size:18px; font-weight:bold; color:#7A4B35; margin:0 0 8px;" lang="es">Toca para entrar</p>
+    <p style="font-size:17px; line-height:1.5; margin:0 0 4px;">
       Tap the button below to open your family's FamJam. No password needed.
+    </p>
+    <p style="font-size:16px; line-height:1.5; color:#7A4B35; margin:0 0 24px;" lang="es">
+      Toca el botón para abrir el FamJam de tu familia. No necesitas contraseña.
     </p>
     <p style="margin:0 0 28px;">
       <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email"
          style="display:inline-block; background:#C2410C; color:#FFFFFF; text-decoration:none;
                 font-size:18px; font-weight:bold; padding:16px 28px; border-radius:14px;">
-        Sign in to FamJam
+        Sign in · Entrar
       </a>
     </p>
-    <p style="font-size:15px; line-height:1.5; color:#7A4B35; margin:0 0 8px;">
+    <p style="font-size:15px; line-height:1.5; color:#7A4B35; margin:0 0 4px;">
       Reading this on a different device? Type this code in FamJam instead:
     </p>
+    <p style="font-size:15px; line-height:1.5; color:#7A4B35; margin:0 0 8px;" lang="es">
+      ¿Lo estás leyendo en otro dispositivo? Escribe este código en FamJam:
+    </p>
     <p style="font-size:30px; font-weight:bold; letter-spacing:6px; margin:0 0 24px;">{{ .Token }}</p>
-    <p style="font-size:13px; line-height:1.5; color:#7A4B35; margin:0;">
+    <p style="font-size:13px; line-height:1.5; color:#7A4B35; margin:0 0 6px;">
       This link and code work once and expire soon. If you didn't ask to sign in, you can ignore this email.
+    </p>
+    <p style="font-size:13px; line-height:1.5; color:#7A4B35; margin:0;" lang="es">
+      Este enlace y el código funcionan una sola vez y vencen pronto. Si no pediste entrar, puedes ignorar este correo.
     </p>
   </div>
 </div>

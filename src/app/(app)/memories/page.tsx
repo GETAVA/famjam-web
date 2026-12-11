@@ -9,8 +9,11 @@ import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import { shareMemory } from "../actions";
 import { CollageActions } from "./CollageActions";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Memories" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.memories };
+}
 
 const GRID_LIMIT = 60;
 
@@ -26,8 +29,9 @@ type Row = {
 export default async function MemoriesPage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
   const { month } = await searchParams;
   const { family } = await requireFamily();
+  const t = await getT();
   const members = await getFamilyMembers(family.id);
-  const nameOf = (id: string) => members.find((m) => m.id === id)?.display_name ?? "Former member";
+  const nameOf = (id: string) => members.find((m) => m.id === id)?.display_name ?? t.common.formerMember;
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -71,13 +75,13 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
 
   const collage = photos.slice(0, 6);
   const extra = photos.length - collage.length;
-  const label = monthLabel(selectedKey);
+  const label = monthLabel(selectedKey, t.locale);
 
   return (
     <main>
       <header className="px-5 pb-3 pt-6">
-        <h1 className="font-display text-[26px] font-semibold leading-tight">Memories</h1>
-        <p className="text-[14px] font-semibold text-muted">Your family&rsquo;s jar of moments</p>
+        <h1 className="font-display text-[26px] font-semibold leading-tight">{t.memories.title}</h1>
+        <p className="text-[14px] font-semibold text-muted">{t.memories.sub}</p>
       </header>
 
       <div className="flex flex-col gap-4 px-4">
@@ -87,20 +91,20 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
               <video src={url(memory.item)} muted playsInline preload="metadata" className="h-24 w-24 shrink-0 rounded-2xl bg-peach object-cover" />
             ) : (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={url(memory.item)} alt={`Photo shared by ${nameOf(memory.item.author_id)}`} className="h-24 w-24 shrink-0 rounded-2xl bg-peach object-cover" />
+              <img src={url(memory.item)} alt={t.common.photoBy(nameOf(memory.item.author_id))} className="h-24 w-24 shrink-0 rounded-2xl bg-peach object-cover" />
             )}
             <div className="min-w-0 flex-1">
               <p className="text-[13px] font-extrabold uppercase tracking-wider text-ember">
-                On this day · {memory.yearsAgo} {memory.yearsAgo === 1 ? "year" : "years"} ago
+                {t.memories.onThisDay(memory.yearsAgo)}
               </p>
               <p className="line-clamp-2 text-[16px] font-bold">
-                {memory.item.body || `Shared by ${nameOf(memory.item.author_id)}`}
+                {memory.item.body || t.memories.sharedBy(nameOf(memory.item.author_id))}
               </p>
               <form action={shareMemory} className="mt-1.5">
                 <input type="hidden" name="postId" value={memory.item.post_id} />
                 <input type="hidden" name="years" value={memory.yearsAgo} />
-                <SubmitButton className="min-h-11 rounded-full border-[1.5px] border-line bg-white px-4 text-[15px] font-extrabold text-lid" pendingText="Sharing…">
-                  Share with family
+                <SubmitButton className="min-h-11 rounded-full border-[1.5px] border-line bg-white px-4 text-[15px] font-extrabold text-lid" pendingText={t.memories.sharingShort}>
+                  {t.memories.shareWithFamily}
                 </SubmitButton>
               </form>
             </div>
@@ -109,19 +113,16 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
 
         {items.length === 0 ? (
           <section className={`${card} flex flex-col items-start gap-3`}>
-            <h2 className="font-display text-[22px] font-semibold">Your jar is empty — for now</h2>
-            <p className="text-muted">
-              Every photo and video your family shares lands here, sorted by month. Each month gets its own collage you can
-              share, and past years come back as &ldquo;On this day&rdquo; memories.
-            </p>
+            <h2 className="font-display text-[22px] font-semibold">{t.memories.emptyTitle}</h2>
+            <p className="text-muted">{t.memories.emptyBody}</p>
             <Link href="/post/new" className={btnPrimary}>
-              <CameraIcon size={22} /> Share the first photo
+              <CameraIcon size={22} /> {t.memories.shareFirst}
             </Link>
           </section>
         ) : (
           <>
             {months.length > 1 && (
-              <nav aria-label="Months" className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
+              <nav aria-label={t.memories.months} className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1">
                 {months.map((m) => (
                   <Link
                     key={m.key}
@@ -131,7 +132,7 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
                       m.key === selectedKey ? "bg-ember text-white" : "border-[1.5px] border-line bg-white text-lid"
                     }`}
                   >
-                    {monthLabel(m.key)}
+                    {monthLabel(m.key, t.locale)}
                   </Link>
                 ))}
               </nav>
@@ -139,8 +140,8 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
 
             <section className={`${card} flex flex-col gap-3`}>
               <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-[22px] font-semibold">Our {label}</h2>
-                <span className="rounded-full bg-[#E3F0E3] px-3 py-1 text-[13px] font-extrabold text-online">Made for you</span>
+                <h2 className="font-display text-[22px] font-semibold">{t.memories.our(label)}</h2>
+                <span className="rounded-full bg-[#E3F0E3] px-3 py-1 text-[13px] font-extrabold text-online">{t.memories.madeForYou}</span>
               </div>
 
               {collage.length > 0 ? (
@@ -157,7 +158,7 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
                       >
                         {url(p) && (
                           // eslint-disable-next-line @next/next/no-img-element
-                          <img src={url(p)} alt={`Photo shared by ${nameOf(p.author_id)}`} loading="lazy" className="h-full w-full object-cover" />
+                          <img src={url(p)} alt={t.common.photoBy(nameOf(p.author_id))} loading="lazy" className="h-full w-full object-cover" />
                         )}
                         {last && (
                           <span className="absolute inset-0 flex items-center justify-center bg-lid/80 font-display text-[24px] font-semibold text-white">
@@ -169,18 +170,15 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
                   })}
                 </div>
               ) : (
-                <p className="text-muted">Only videos this month — collages are made from photos.</p>
+                <p className="text-muted">{t.memories.onlyVideos}</p>
               )}
 
               <p className="text-[15px] text-muted">
-                {photos.length} {photos.length === 1 ? "photo" : "photos"}
-                {selected.length > photos.length &&
-                  ` and ${selected.length - photos.length} ${selected.length - photos.length === 1 ? "video" : "videos"}`}{" "}
-                from {people} family {people === 1 ? "member" : "members"}
+                {t.memories.counts(photos.length, selected.length - photos.length, people)}
               </p>
               <CollageActions
                 urls={collage.map(url).filter((u): u is string => Boolean(u))}
-                title={`Our ${label}`}
+                title={t.memories.our(label)}
                 subtitle={family.name}
                 fileName={`FamJam ${label}.jpg`}
                 familyId={family.id}
@@ -188,7 +186,7 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
             </section>
 
             <section className={card}>
-              <h2 className="mb-3 font-display text-[21px] font-semibold">Everything from {label}</h2>
+              <h2 className="mb-3 font-display text-[21px] font-semibold">{t.memories.everything(label)}</h2>
               <ul className="grid grid-cols-3 gap-1.5">
                 {selected.slice(0, GRID_LIMIT).map((m) => (
                   <li key={m.id} className="relative aspect-square overflow-hidden rounded-xl bg-peach">
@@ -202,13 +200,13 @@ export default async function MemoriesPage({ searchParams }: { searchParams: Pro
                         </>
                       ) : (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img src={url(m)} alt={`Photo shared by ${nameOf(m.author_id)}`} loading="lazy" className="h-full w-full object-cover" />
+                        <img src={url(m)} alt={t.common.photoBy(nameOf(m.author_id))} loading="lazy" className="h-full w-full object-cover" />
                       ))}
                   </li>
                 ))}
               </ul>
               {selected.length > GRID_LIMIT && (
-                <p className="mt-3 text-[14px] text-muted">Showing the newest {GRID_LIMIT} of {selected.length}.</p>
+                <p className="mt-3 text-[14px] text-muted">{t.memories.showingNewest(GRID_LIMIT, selected.length)}</p>
               )}
             </section>
           </>

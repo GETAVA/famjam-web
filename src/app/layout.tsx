@@ -7,6 +7,8 @@ import "@fontsource/fredoka/500.css";
 import "@fontsource/fredoka/600.css";
 import "@fontsource/fredoka/700.css";
 import "./globals.css";
+import { LangProvider } from "@/components/LangProvider";
+import { getLang } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: { default: "FamJam", template: "%s · FamJam" },
@@ -23,10 +25,13 @@ export const viewport: Viewport = {
   viewportFit: "cover",
 };
 
-export default function RootLayout({ children }: { children: React.ReactNode }) {
+export default async function RootLayout({ children }: { children: React.ReactNode }) {
+  const lang = await getLang();
   return (
-    <html lang="en">
-      <body className="min-h-dvh antialiased">{children}</body>
+    <html lang={lang}>
+      <body className="min-h-dvh antialiased">
+        <LangProvider lang={lang}>{children}</LangProvider>
+      </body>
     </html>
   );
 }

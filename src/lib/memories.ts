@@ -28,9 +28,9 @@ export function monthKey(iso: string | Date): string {
 }
 
 /** "2026-12" → "December" (or "December 2025" when it isn't this year). */
-export function monthLabel(key: string, now = new Date()): string {
+export function monthLabel(key: string, locale = "en-US", now = new Date()): string {
   const [y, m] = key.split("-").map(Number);
-  const name = new Date(Date.UTC(y!, m! - 1, 15)).toLocaleDateString("en-US", { month: "long", timeZone: "UTC" });
+  const name = new Date(Date.UTC(y!, m! - 1, 15)).toLocaleDateString(locale, { month: "long", timeZone: "UTC" });
   return y === centralDate(now).y ? name : `${name} ${y}`;
 }
 

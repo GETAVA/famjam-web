@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { btnPrimary, btnSecondary } from "@/components/ui";
 import { track } from "@/components/Tracker";
+import { useT } from "@/components/LangProvider";
 
 const W = 1080;
 const H = 1350; // 4:5, fits Instagram, Facebook and phone screens
@@ -115,6 +116,7 @@ export function CollageActions({
   fileName: string;
   familyId: string;
 }) {
+  const t = useT();
   const [busy, setBusy] = useState(false);
   const [note, setNote] = useState<string | null>(null);
 
@@ -132,12 +134,12 @@ export function CollageActions({
         a.download = fileName;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-        setNote("Collage saved to your downloads.");
+        setNote(t.memories.saved);
       }
     } catch (e) {
       // Closing the share sheet isn't an error.
       if (!(e instanceof DOMException && e.name === "AbortError")) {
-        setNote("Couldn't make the collage right now. Please try again.");
+        setNote(t.memories.collageFailed);
       }
     }
     setBusy(false);
@@ -145,17 +147,17 @@ export function CollageActions({
 
   function orderPrint() {
     track("locked_feature_tapped", { feature: "print" }, familyId);
-    setNote("Prints are coming soon. Thanks, we've noted that you'd like one!");
+    setNote(t.memories.printSoon);
   }
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex gap-2">
         <button type="button" onClick={share} disabled={busy || urls.length === 0} className={`${btnPrimary} flex-1 disabled:opacity-60`}>
-          {busy ? "Making collage…" : "Share collage"}
+          {busy ? t.memories.making : t.memories.shareCollage}
         </button>
         <button type="button" onClick={orderPrint} className={`${btnSecondary} flex-1`}>
-          Order a print
+          {t.memories.orderPrint}
         </button>
       </div>
       {note && (

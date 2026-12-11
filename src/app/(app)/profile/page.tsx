@@ -1,9 +1,12 @@
 import type { Metadata } from "next";
+import { getT } from "@/lib/i18n/server";
 import { redirect } from "next/navigation";
 import { getFamilyMembers, requireFamily } from "@/lib/family";
 import { ProfileEditor } from "./ProfileEditor";
 
-export const metadata: Metadata = { title: "Edit profile" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.profile };
+}
 
 export default async function ProfilePage({ searchParams }: { searchParams: Promise<{ member?: string }> }) {
   const { member } = await searchParams;

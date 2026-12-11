@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import { CONTACT_EMAIL, LegalPage } from "@/components/LegalPage";
+import { getLang, getT } from "@/lib/i18n/server";
+import { PrivacyEs } from "./PrivacyEs";
 
-export const metadata: Metadata = { title: "Privacy Policy" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.privacy };
+}
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  if ((await getLang()) === "es") return <PrivacyEs />;
   return (
     <LegalPage
       title="Privacy Policy"
@@ -41,8 +46,12 @@ export default function PrivacyPage() {
             time zone. We never use GPS or collect your address.
           </li>
           <li>
-            <b>Cookies:</b> only the ones needed to keep you signed in and remember which family you&rsquo;re viewing. No
-            advertising or tracking cookies.
+            <b>Where you came from:</b> if you arrived through a FamJam link on social media (like TikTok or Facebook), we
+            save that tag on your account so we know which posts bring in new families.
+          </li>
+          <li>
+            <b>Cookies:</b> only the ones needed to keep you signed in and remember which family you&rsquo;re viewing, your
+            language and which link you arrived from. No advertising or tracking cookies.
           </li>
         </ul>
       </section>

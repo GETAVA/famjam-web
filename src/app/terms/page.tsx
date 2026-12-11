@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CONTACT_EMAIL, LegalPage } from "@/components/LegalPage";
+import { getLang, getT } from "@/lib/i18n/server";
+import { TermsEs } from "./TermsEs";
 
-export const metadata: Metadata = { title: "Terms of Use" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.terms };
+}
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  if ((await getLang()) === "es") return <TermsEs />;
   return (
     <LegalPage
       title="Terms of Use"

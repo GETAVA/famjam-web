@@ -10,12 +10,16 @@ import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import type { Member, Post } from "@/lib/types";
 import { PostCard } from "./PostCard";
 import { challengeWeeks } from "@/lib/challenge";
+import { getT } from "@/lib/i18n/server";
 
-export const metadata: Metadata = { title: "Home" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: (await getT()).titles.home };
+}
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<{ joined?: string }> }) {
   const { joined } = await searchParams;
   const { family, me, memberships } = await requireFamily();
+  const t = await getT();
   const members = await getFamilyMembers(family.id);
   const byId = new Map<string, Member>(members.map((m) => [m.id, m]));
 
@@ -45,7 +49,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   const adults = members.filter((m) => m.role !== "kid");
   const meFull = byId.get(me.id);
-  const week = challengeWeeks().current;
+  const week = challengeWeeks(new Date(), t.lang).current;
   const { data: myEntry } = await supabase
     .from("posts")
     .select("id")
@@ -63,12 +67,12 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-[24px] font-semibold leading-tight">{family.name}</h1>
           <p className="text-[14px] font-semibold text-muted">
-            {members.length} family {members.length === 1 ? "member" : "members"}
+            {t.home.members(members.length)}
           </p>
         </div>
         {memberships.length > 1 && (
           <Link href="/family" className="flex min-h-11 items-center rounded-full bg-peach px-4 text-[14px] font-extrabold text-lid-soft">
-            Switch family
+            {t.home.switchFamily}
           </Link>
         )}
       </header>
@@ -76,7 +80,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
       <div className="flex flex-col gap-4 px-4">
         {joined && (
           <div role="status" className="rounded-[22px] bg-peach p-4 font-bold">
-            Welcome to {family.name}! Say hi in the chat or share a photo.
+            {t.home.welcomeJoined(family.name)}
           </div>
         )}
 
@@ -85,7 +89,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <div key={m.id} className="flex w-16 shrink-0 flex-col items-center gap-1.5">
               <Avatar name={m.display_name} color={m.avatar_color} url={m.avatar_url} icon={m.avatar_icon} size={56} />
               <span className="w-full truncate text-center text-[13px] font-bold">
-                {m.id === me.id ? "You" : m.display_name.split(" ")[0]}
+                {m.id === me.id ? t.common.you : m.display_name.split(" ")[0]}
               </span>
             </div>
           ))}
@@ -93,7 +97,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
             <span className="flex h-14 w-14 items-center justify-center rounded-full border-2 border-dashed border-[#E8A57E] bg-peach text-ember">
               <PlusIcon />
             </span>
-            <span className="text-[13px] font-bold text-ember">Invite</span>
+            <span className="text-[13px] font-bold text-ember">{t.home.invite}</span>
           </Link>
         </div>
 
@@ -101,27 +105,27 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <Link href={`/profile?member=${me.id}`} className="flex items-center gap-3 rounded-[22px] bg-peach p-4">
             <Avatar name={me.display_name} color={me.avatar_color} size={48} />
             <span className="flex-1">
-              <b className="block">Add your photo</b>
-              <span className="text-[15px] text-muted">So the family can spot you at a glance.</span>
+              <b className="block">{t.home.addPhoto}</b>
+              <span className="text-[15px] text-muted">{t.home.addPhotoSub}</span>
             </span>
-            <span className="font-extrabold text-ember">Add</span>
+            <span className="font-extrabold text-ember">{t.home.add}</span>
           </Link>
         )}
 
         {!enteredChallenge && (
           <Link href="/games" className="flex items-center gap-3 rounded-[22px] bg-ember p-4 text-white">
             <span className="min-w-0 flex-1">
-              <span className="block text-[13px] font-extrabold uppercase tracking-wider">This week&rsquo;s photo challenge</span>
+              <span className="block text-[13px] font-extrabold uppercase tracking-wider">{t.home.challengeBanner}</span>
               <span className="block truncate font-display text-[21px] font-semibold">{week.prompt}</span>
             </span>
-            <span className="shrink-0 rounded-full bg-white px-4 py-2 font-extrabold text-ember">Play</span>
+            <span className="shrink-0 rounded-full bg-white px-4 py-2 font-extrabold text-ember">{t.home.play}</span>
           </Link>
         )}
 
         <Link href="/post/new" className={`${card} flex items-center gap-3`}>
           <Avatar name={me.display_name} color={me.avatar_color} url={meFull?.avatar_url} icon={me.avatar_icon} size={42} />
           <span className="flex min-h-12 flex-1 items-center rounded-full border-[1.5px] border-line bg-cream px-4 font-semibold text-muted">
-            Share with the family…
+            {t.home.sharePrompt}
           </span>
           <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-peach text-lid-soft" aria-hidden="true">
             <CameraIcon size={22} />
@@ -130,11 +134,11 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
         {posts.length === 0 ? (
           <div className={`${card} text-center`}>
-            <h2 className="font-display text-[22px] font-semibold">Nothing here yet</h2>
-            <p className="mt-1 text-muted">Share the first photo — then invite the family to see it.</p>
+            <h2 className="font-display text-[22px] font-semibold">{t.home.emptyTitle}</h2>
+            <p className="mt-1 text-muted">{t.home.emptyBody}</p>
           </div>
         ) : (
-          posts.map((p) => <PostCard key={p.id} post={p} members={byId} me={me} />)
+          posts.map((p) => <PostCard key={p.id} post={p} members={byId} me={me} t={t} />)
         )}
       </div>
     </main>

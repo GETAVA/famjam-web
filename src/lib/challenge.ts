@@ -29,6 +29,43 @@ export const PROMPTS = [
   "Something that reminds you of family",
 ] as const;
 
+// Spanish, in the same order as PROMPTS.
+export const PROMPTS_ES = [
+  "Algo naranja",
+  "Lo que ves ahora mismo",
+  "¿Qué hay de cenar hoy?",
+  "Tu taza favorita",
+  "Una foto de antes del 2000",
+  "Algo que te hizo sonreír esta semana",
+  "Tus zapatos de hoy",
+  "Una mascota, tuya o del vecino",
+  "El cielo donde estás",
+  "Tu lugar favorito de la casa",
+  "Algo que hiciste tú",
+  "Una receta familiar en preparación",
+  "Manos trabajando",
+  "Algo viejo que todavía te encanta",
+  "Tu rutina de la mañana",
+  "Una foto tuya a la edad de tus nietos",
+  "Algo que está creciendo",
+  "Tu libro o programa favorito del momento",
+  "Una selfie con alguien que quieres",
+  "Tu carro, bici o lo que manejas",
+  "Algo azul",
+  "Un momento de noche de juegos",
+  "Dónde estuviste este fin de semana",
+  "Tu botana favorita",
+  "Una cara chistosa",
+  "Algo que te recuerda a la familia",
+] as const satisfies readonly string[] & { length: (typeof PROMPTS)["length"] };
+
+/** A prompt saved on a post (always stored in English) shown in the reader's language. */
+export function localizePrompt(stored: string, lang: "en" | "es"): string {
+  if (lang === "en") return stored;
+  const i = (PROMPTS as readonly string[]).indexOf(stored);
+  return i >= 0 ? PROMPTS_ES[i]! : stored;
+}
+
 const TZ = "America/Chicago";
 
 /** Today's calendar date in Central time, as a UTC-midnight Date. */
@@ -54,23 +91,38 @@ function keyFor(d: Date) {
   return { key: `${year}-W${String(week).padStart(2, "0")}`, index: (year * 53 + week) % PROMPTS.length };
 }
 
-export type ChallengeWeek = { key: string; prompt: string; startLabel: string; endLabel: string };
+export type ChallengeWeek = {
+  key: string;
+  /** In the reader's language. */
+  prompt: string;
+  /** Always English: this is what's saved on challenge posts. */
+  promptEn: string;
+  startLabel: string;
+  endLabel: string;
+};
 
-function describe(day: Date): ChallengeWeek {
+function describe(day: Date, lang: "en" | "es"): ChallengeWeek {
   const { key, index } = keyFor(day);
   const monday = new Date(day);
   monday.setUTCDate(day.getUTCDate() - ((day.getUTCDay() + 6) % 7));
   const sunday = new Date(monday);
   sunday.setUTCDate(monday.getUTCDate() + 6);
-  const fmt = (x: Date) => x.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return { key, prompt: PROMPTS[index]!, startLabel: fmt(monday), endLabel: fmt(sunday) };
+  const fmt = (x: Date) =>
+    x.toLocaleDateString(lang === "es" ? "es-US" : "en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return {
+    key,
+    prompt: lang === "es" ? PROMPTS_ES[index]! : PROMPTS[index]!,
+    promptEn: PROMPTS[index]!,
+    startLabel: fmt(monday),
+    endLabel: fmt(sunday),
+  };
 }
 
 /** This week's and last week's challenge. */
-export function challengeWeeks(now = new Date()) {
+export function challengeWeeks(now = new Date(), lang: "en" | "es" = "en") {
   const today = centralToday(now);
   const lastWeekDay = new Date(today);
   lastWeekDay.setUTCDate(today.getUTCDate() - 7);
   const daysLeft = 6 - ((today.getUTCDay() + 6) % 7); // days after today until Sunday
-  return { current: describe(today), previous: describe(lastWeekDay), daysLeft };
+  return { current: describe(today, lang), previous: describe(lastWeekDay, lang), daysLeft };
 }

@@ -8,6 +8,7 @@ import { btnPrimary, btnSoft } from "@/components/ui";
 import { getBrowserClient } from "@/lib/supabase/client";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import { createPost, type NewMedia } from "../../actions";
+import { useT } from "@/components/LangProvider";
 
 const MAX_FILES = 10;
 const MAX_VIDEO_MB = 50;
@@ -48,6 +49,7 @@ export function Composer({
   challengePrompt: string | null;
 }) {
   const router = useRouter();
+  const t = useT();
   const inputRef = useRef<HTMLInputElement>(null);
   const [body, setBody] = useState("");
   const [picked, setPicked] = useState<Picked[]>([]);
@@ -63,7 +65,7 @@ export function Composer({
       const kind = file.type.startsWith("video/") ? "video" : file.type.startsWith("image/") ? "image" : null;
       if (!kind) continue;
       if (kind === "video" && file.size > MAX_VIDEO_MB * 1024 * 1024) {
-        setError(`Videos need to be under ${MAX_VIDEO_MB} MB for now (about a minute of phone video).`);
+        setError(t.composer.errVideoSize(MAX_VIDEO_MB));
         continue;
       }
       next.push({ id: crypto.randomUUID(), file, kind, preview: URL.createObjectURL(file) });
@@ -82,11 +84,11 @@ export function Composer({
 
   async function onShare() {
     if (!body.trim() && picked.length === 0) {
-      setError("Add a photo, a video or a few words first.");
+      setError(t.composer.errEmpty);
       return;
     }
     if (challengePrompt && picked.length === 0) {
-      setError("Add a photo for the challenge first.");
+      setError(t.composer.errChallenge);
       return;
     }
     setError(null);
@@ -95,7 +97,7 @@ export function Composer({
     try {
       for (let i = 0; i < picked.length; i++) {
         const p = picked[i]!;
-        setStatus(picked.length > 1 ? `Uploading ${i + 1} of ${picked.length}…` : "Uploading…");
+        setStatus(picked.length > 1 ? t.composer.uploadingN(i + 1, picked.length) : t.composer.uploading);
         let blob: Blob = p.file;
         let ext = (p.file.name.split(".").pop() || "mp4").toLowerCase();
         let type = p.file.type;
@@ -109,7 +111,7 @@ export function Composer({
         if (upErr) throw upErr;
         media.push({ path, kind: p.kind, width, height });
       }
-      setStatus("Sharing…");
+      setStatus(t.composer.sharing);
       const res = await createPost({ body, media, challenge: Boolean(challengePrompt) });
       if (res.error) throw new Error(res.error);
       router.push(challengePrompt ? "/games" : "/home");
@@ -119,10 +121,10 @@ export function Composer({
       const msg = e instanceof Error ? e.message : "";
       setError(
         /size|too large|exceeded/i.test(msg)
-          ? `That file is too big. Videos need to be under ${MAX_VIDEO_MB} MB for now.`
+          ? t.composer.errTooBig(MAX_VIDEO_MB)
           : msg && !/fetch|network/i.test(msg)
             ? msg
-            : "Couldn't share right now. Check your connection and try again.",
+            : t.composer.errNetwork,
       );
     }
   }
@@ -132,25 +134,25 @@ export function Composer({
       <header className="flex items-center gap-2 px-3 pb-2 pt-4">
         <Link
           href={challengePrompt ? "/games" : "/home"}
-          aria-label="Back"
+          aria-label={t.common.back}
           className="flex h-12 w-12 items-center justify-center rounded-full"
         >
           <BackIcon />
         </Link>
         <h1 className="flex-1 font-display text-[22px] font-semibold">
-          {challengePrompt ? "Enter the photo challenge" : `Share with ${familyName}`}
+          {challengePrompt ? t.composer.titleChallenge : t.composer.title(familyName)}
         </h1>
       </header>
 
       <div className="flex flex-col gap-4 px-4">
         {challengePrompt && (
           <div className="rounded-[22px] bg-ember p-4 text-white">
-            <p className="text-[13px] font-extrabold uppercase tracking-wider">This week&rsquo;s challenge</p>
+            <p className="text-[13px] font-extrabold uppercase tracking-wider">{t.composer.thisWeek}</p>
             <p className="font-display text-[24px] font-semibold leading-tight">{challengePrompt}</p>
           </div>
         )}
         <label htmlFor="body" className="sr-only">
-          What&rsquo;s happening?
+          {t.composer.whatsHappening}
         </label>
         <textarea
           id="body"
@@ -159,7 +161,7 @@ export function Composer({
           maxLength={4000}
           rows={4}
           disabled={busy}
-          placeholder={challengePrompt ? "Add a caption (optional)" : `What's new, ${myName.split(" ")[0]}?`}
+          placeholder={challengePrompt ? t.composer.captionPh : t.composer.whatsNew(myName.split(" ")[0] ?? "")}
           className="w-full resize-none rounded-[22px] border-[1.5px] border-line bg-white p-4 text-[18px] focus:border-ember focus:outline-none"
         />
 
@@ -171,13 +173,13 @@ export function Composer({
                   <video src={p.preview} muted playsInline className="h-full w-full object-cover" />
                 ) : (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={p.preview} alt="Selected photo" className="h-full w-full object-cover" />
+                  <img src={p.preview} alt={t.composer.selected} className="h-full w-full object-cover" />
                 )}
                 {!busy && (
                   <button
                     type="button"
                     onClick={() => remove(p.id)}
-                    aria-label="Remove"
+                    aria-label={t.common.remove}
                     className="absolute right-1 top-1 flex h-9 w-9 items-center justify-center rounded-full bg-lid/80 text-white"
                   >
                     <CloseIcon size={18} />
@@ -200,7 +202,7 @@ export function Composer({
         />
         <label htmlFor="media" className={`${btnSoft} cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
           <CameraIcon size={22} />
-          {picked.length ? "Add more photos or videos" : "Add photos or videos"}
+          {picked.length ? t.composer.addMore : t.composer.add}
         </label>
 
         {error && (
@@ -210,9 +212,9 @@ export function Composer({
         )}
 
         <button type="button" onClick={onShare} disabled={busy} className={`${btnPrimary} disabled:opacity-60`}>
-          {status ?? (challengePrompt ? "Enter my photo" : "Share with the family")}
+          {status ?? (challengePrompt ? t.composer.enterPhoto : t.composer.share)}
         </button>
-        <p className="text-center text-[14px] text-muted">Only members of {familyName} can see this.</p>
+        <p className="text-center text-[14px] text-muted">{t.composer.onlyMembers(familyName)}</p>
       </div>
     </main>
   );
