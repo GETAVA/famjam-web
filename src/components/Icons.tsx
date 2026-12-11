@@ -66,3 +66,9 @@ export const PhotoIcon = ({ size = 26, className }: P) => (
 export const PlayIcon = ({ size = 18, className }: P) => (
   <svg {...base(size, className)} fill="currentColor"><path d="M8 5v14l11-7z" /></svg>
 );
+export const SmileIcon = ({ size = 26, className }: P) => (
+  <svg {...base(size, className)}>
+    <circle cx="12" cy="12" r="9" /><path d="M8.5 14.5a4.5 4.5 0 0 0 7 0" />
+    <circle cx="9" cy="10" r="1" fill="currentColor" /><circle cx="15" cy="10" r="1" fill="currentColor" />
+  </svg>
+);

@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { MEDIA_BUCKET } from "@/lib/supabase/env";
 import type { Member } from "@/lib/types";
 import { castVote } from "../actions";
+import { NudgeButton } from "./NudgeButton";
 import { getT } from "@/lib/i18n/server";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +59,7 @@ export default async function GamesPage() {
   const entries = all.filter((e) => e.challenge_week === current.key);
   const myVote = votes.find((v) => v.week === current.key && v.voter_id === me.id)?.post_id;
   const iEntered = entries.some((e) => e.author_id === me.id);
-  const adults = members.filter((m) => m.role !== "kid");
+  const adults = members.filter((m) => m.role === "admin" || m.role === "member");
   const entrants = new Set(entries.map((e) => e.author_id));
 
   const lastWeek = all
@@ -105,6 +106,7 @@ export default async function GamesPage() {
               {t.games.addMyPhoto}
             </Link>
           )}
+          <NudgeButton />
         </section>
 
         {entries.length > 0 && (

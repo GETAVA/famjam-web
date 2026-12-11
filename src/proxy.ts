@@ -10,7 +10,7 @@ import {
 } from "@/lib/attribution";
 
 // Pages anyone can open without signing in.
-const PUBLIC_PATHS = ["/", "/login", "/auth", "/join", "/privacy", "/terms"];
+const PUBLIC_PATHS = ["/", "/login", "/auth", "/join", "/privacy", "/terms", "/api/cron"];
 
 function isPublic(path: string) {
   return PUBLIC_PATHS.some((p) => (p === "/" ? path === "/" : path === p || path.startsWith(`${p}/`)));
@@ -82,6 +82,6 @@ export async function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     // Everything except static files, icons and the app manifest.
-    "/((?!_next/static|_next/image|icons/|icon.svg|apple-icon|manifest.webmanifest|favicon.ico|robots.txt).*)",
+    "/((?!_next/static|_next/image|icons/|icon.svg|apple-icon|manifest.webmanifest|favicon.ico|robots.txt|sw.js|stickers/).*)",
   ],
 };

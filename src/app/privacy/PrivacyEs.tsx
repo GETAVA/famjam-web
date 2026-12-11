@@ -38,6 +38,11 @@ export function PrivacyEs() {
             horaria. Nunca usamos GPS ni pedimos tu dirección.
           </li>
           <li>
+            <b>Notificaciones:</b> si las activas, el navegador de tu teléfono nos da una dirección para enviarlas y
+            guardamos tus preferencias. Las notificaciones muestran quién hizo algo y un adelanto corto, como &ldquo;Rosa:
+            ¡Nos vemos el domingo!&rdquo;. Puedes cambiarlas o desactivarlas cuando quieras en la pestaña Familia.
+          </li>
+          <li>
             <b>De dónde llegaste:</b> si llegaste por un enlace de FamJam en redes sociales (como TikTok o Facebook), guardamos
             esa etiqueta en tu cuenta para saber qué publicaciones traen familias nuevas.
           </li>
@@ -118,6 +123,7 @@ export function PrivacyEs() {
         <ul>
           <li>Puedes cambiar tu nombre, foto e ícono, y borrar tus propias publicaciones, cuando quieras.</li>
           <li>Puedes salirte de una familia desde la pestaña Familia.</li>
+          <li>Puedes borrar tu cuenta tú mismo desde la pestaña Familia (&ldquo;Borrar mi cuenta&rdquo;).</li>
           <li>
             Para ver una copia de tu información, corregirla o borrar tu cuenta, escríbenos a{" "}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. Te responderemos en un máximo de 30 días. La información

@@ -88,6 +88,28 @@ People who join through a family invite link are counted as "Family invite link"
 3. **Settings → Domains** → add `joinfamjam.com` (and `www.joinfamjam.com` → redirect to it).
 4. Redeploy.
 
+## Notifications, leaving a family, deleting an account, stickers
+1. **SQL Editor → New query**: paste and run `supabase/migrations/20261216000000_notifications_leaving_stickers.sql`.
+2. **Vercel → Settings → Environment Variables** (Production and Preview), then redeploy:
+   - `NEXT_PUBLIC_VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY`: the notification keys
+     (make a new pair with `npx web-push generate-vapid-keys`; changing them later means everyone turns notifications on again)
+   - `SUPABASE_SECRET_KEY`: Supabase → Project Settings → API Keys → **secret** key (`sb_secret_…`, or the legacy
+     `service_role` key). Server only: never put it in a `NEXT_PUBLIC_` variable.
+   - `CRON_SECRET`: any random string of 16+ characters. Vercel sends it to the hourly job.
+3. The hourly job (`vercel.json` → `schedules.notifications`) sends quiet-hours summaries and the
+   Monday "new challenge" / Sunday "last day" notifications.
+
+Notifications work on Android right away and on iPhone (iOS 16.4+) once FamJam is added to the Home Screen;
+the Family tab walks people through it. Each person chooses any time / only certain hours / off, and which kinds.
+
+Leaving a family asks whether to keep or remove what the person shared. The admin hands over the admin role
+first, or deletes the family if no other adult is left. "Delete my account" (bottom of the Family tab) deletes
+the account and everything the person shared; files are removed from storage.
+
+Stickers: the FamJam pack is drawn in code (`src/lib/stickers.ts`, words from the i18n files). Families can make
+their own round photo stickers in the chat; they're stored in `<family>/stickers/` and only that family sees them.
+People can also send photos in the chat (`<family>/chat/`).
+
 ## English / Español
 Every screen families see is in English and Spanish. FamJam opens in Spanish when the phone is set
 to Spanish, and anyone can switch with the English / Español button (top of the public pages, and

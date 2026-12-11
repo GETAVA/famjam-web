@@ -8,7 +8,10 @@ import { CONTACT_EMAIL } from "@/components/LegalPage";
 import { isAppAdmin } from "@/lib/admin";
 import type { Member } from "@/lib/types";
 import { signOut } from "../../login/actions";
-import { leaveFamily, removeMember, resetInvite } from "../actions";
+import { removeMember, resetInvite } from "../actions";
+import { NotificationSettings } from "./NotificationSettings";
+import { createClient } from "@/lib/supabase/server";
+import { DEFAULT_PREFS, type Prefs } from "@/lib/push-types";
 import { AddKidForm } from "./AddKidForm";
 import { InviteCard } from "./InviteCard";
 import { getT } from "@/lib/i18n/server";
@@ -23,7 +26,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const { family, me, memberships } = await requireFamily();
   const t = await getT();
   const members = await getFamilyMembers(family.id);
-  const adults = members.filter((m) => m.role !== "kid");
+  const adults = members.filter((m) => m.role === "admin" || m.role === "member");
   const kids = members.filter((m) => m.role === "kid");
   const isAdmin = me.role === "admin";
   const inviteLink = `${siteUrl()}/join/${family.invite_code}`;
@@ -31,6 +34,9 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const allowance = await getAllowance();
   const nameOf = (id: string | null) => members.find((m) => m.id === id)?.display_name;
   const user = await getUser();
+  const activeCount = members.filter((m) => m.role !== "former").length;
+  const { data: prefRow } = await (await createClient()).from("notification_prefs").select("*").maybeSingle();
+  const prefs: Prefs = { ...DEFAULT_PREFS, ...(prefRow ?? {}) };
   // Opens an email to support with the details we need to find the account.
   const helpHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.family.helpSubject)}&body=${encodeURIComponent(
     t.family.helpTemplate(user?.email ?? "", me.display_name, family.name),
@@ -81,7 +87,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <p className="shrink-0 rounded-xl bg-peach px-3 py-1.5 text-center text-[13px] font-extrabold leading-tight text-lid-soft">
           {t.family.plans[family.plan] ?? family.plan}
           <br />
-          {t.family.ofLimit(members.length, family.member_limit)}
+          {t.family.ofLimit(activeCount, family.member_limit)}
         </p>
       </header>
 
@@ -148,6 +154,11 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           </a>
         </section>
 
+        <section id="notifications" className={`${card} flex flex-col gap-3`}>
+          <h2 className="font-display text-[21px] font-semibold">{t.notifSettings.title}</h2>
+          <NotificationSettings initialPrefs={prefs} />
+        </section>
+
         <section className={`${card} flex flex-col gap-3`}>
           <h2 className="font-display text-[21px] font-semibold">
             {t.lang === "es" ? "Idioma · Language" : "Language · Idioma"}
@@ -168,13 +179,9 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               </SubmitButton>
             </form>
           )}
-          {!isAdmin && (
-            <form action={leaveFamily}>
-              <SubmitButton className="min-h-11 font-bold text-muted underline underline-offset-4" pendingText={t.family.leaving}>
-                {t.family.leave(family.name)}
-              </SubmitButton>
-            </form>
-          )}
+          <Link href="/family/leave" className="flex min-h-11 items-center font-bold text-muted underline underline-offset-4">
+            {t.family.leave(family.name)}
+          </Link>
           <span className="flex gap-4 pt-1 text-[14px]">
             <Link href="/privacy" className="font-bold text-muted underline underline-offset-4">{t.common.privacy}</Link>
             <Link href="/terms" className="font-bold text-muted underline underline-offset-4">{t.common.terms}</Link>
@@ -184,6 +191,9 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
               {t.common.signOut}
             </SubmitButton>
           </form>
+          <Link href="/account/delete" className="flex min-h-11 items-center text-[14px] font-bold text-muted underline underline-offset-4">
+            {t.account.link}
+          </Link>
         </section>
       </div>
     </main>

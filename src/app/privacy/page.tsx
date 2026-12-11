@@ -46,6 +46,11 @@ export default async function PrivacyPage() {
             time zone. We never use GPS or collect your address.
           </li>
           <li>
+            <b>Notifications:</b> if you turn them on, your phone&rsquo;s browser gives us an address to send them to, and
+            we save your notification settings. Notifications show who did something and a short preview, like
+            &ldquo;Rosa: See you Sunday!&rdquo;. You can change or turn them off anytime on the Family tab.
+          </li>
+          <li>
             <b>Where you came from:</b> if you arrived through a FamJam link on social media (like TikTok or Facebook), we
             save that tag on your account so we know which posts bring in new families.
           </li>
@@ -122,6 +127,7 @@ export default async function PrivacyPage() {
         <ul>
           <li>You can edit your name, photo and icon, and delete your own posts, at any time.</li>
           <li>You can leave a family from the Family tab.</li>
+          <li>You can delete your account yourself from the Family tab (&ldquo;Delete my account&rdquo;).</li>
           <li>
             To see a copy of your information, correct it, or delete your account, email{" "}
             <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>. We&rsquo;ll respond within 30 days. Deleted information is

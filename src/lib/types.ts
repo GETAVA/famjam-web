@@ -1,4 +1,4 @@
-export type Role = "admin" | "member" | "kid";
+export type Role = "admin" | "member" | "kid" | "former";
 
 export type Family = {
   id: string;
@@ -60,5 +60,10 @@ export type Message = {
   family_id: string;
   author_id: string;
   body: string;
+  kind: "text" | "sticker" | "photo";
+  sticker: string | null;
+  media_path: string | null;
   created_at: string;
 };
+
+export type FamilySticker = { id: string; path: string; url: string | null; label: string | null; created_by: string | null };

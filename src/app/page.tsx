@@ -6,7 +6,8 @@ import { getUser } from "@/lib/family";
 import { getT } from "@/lib/i18n/server";
 import { LanguageToggle } from "@/components/LanguageToggle";
 
-export default async function Landing() {
+export default async function Landing({ searchParams }: { searchParams: Promise<{ deleted?: string }> }) {
+  const { deleted } = await searchParams;
   if (await getUser()) redirect("/home");
   const t = await getT();
 
@@ -17,6 +18,12 @@ export default async function Landing() {
         <Wordmark className="text-[30px]" />
         <LanguageToggle className="ml-auto" />
       </div>
+
+      {deleted && (
+        <p role="status" className="mt-6 rounded-2xl bg-peach p-4 font-bold">
+          {t.landing.accountDeleted}
+        </p>
+      )}
 
       <section className="mt-12 flex flex-col gap-4">
         <h1 className="font-display text-[38px] font-semibold leading-[1.1]">

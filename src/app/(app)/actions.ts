@@ -7,6 +7,8 @@ import { requireFamily } from "@/lib/family";
 import { friendlyError } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
 import { challengeWeeks } from "@/lib/challenge";
+import { after } from "next/server";
+import { notifyFamily, snippet } from "@/lib/push";
 
 // ---------- Feed ----------
 
@@ -51,6 +53,30 @@ export async function createPost(input: { body: string; media: NewMedia[]; chall
   }
   revalidatePath("/home");
   if (week) revalidatePath("/games");
+
+  const photos = media.filter((m) => m.kind === "image").length;
+  const videos = media.length - photos;
+  after(() =>
+    notifyFamily({
+      familyId: family.id,
+      kind: week ? "games" : "posts",
+      exceptUserId: me.user_id ?? undefined,
+      build: (t) => ({
+        title: family.name,
+        body: week
+          ? t.notif.challengeEntry(me.display_name, t.lang === "es" ? challengeWeeks(new Date(), "es").current.prompt : week.prompt)
+          : videos && photos
+            ? t.notif.sharedMedia(me.display_name)
+            : videos
+              ? t.notif.sharedVideo(me.display_name)
+              : photos
+                ? t.notif.sharedPhotos(me.display_name, photos)
+                : t.notif.posted(me.display_name, snippet(body)),
+        url: week ? "/games" : "/home",
+        tag: `posts-${family.id}`,
+      }),
+    }),
+  );
   return {};
 }
 
@@ -90,6 +116,15 @@ export async function shareMemory(formData: FormData) {
       position: i,
     })),
   );
+  const count = media.length;
+  after(() =>
+    notifyFamily({
+      familyId: family.id,
+      kind: "posts",
+      exceptUserId: me.user_id ?? undefined,
+      build: (t) => ({ title: family.name, body: t.notif.sharedPhotos(me.display_name, count), url: "/home", tag: `posts-${family.id}` }),
+    }),
+  );
   revalidatePath("/home");
   redirect("/home");
 }
@@ -122,9 +157,35 @@ export async function toggleHeart(formData: FormData) {
   if (hearted) {
     await supabase.from("hearts").delete().eq("post_id", postId).eq("member_id", me.id);
   } else {
-    await supabase.from("hearts").insert({ post_id: postId, member_id: me.id, family_id: family.id });
+    const { error } = await supabase.from("hearts").insert({ post_id: postId, member_id: me.id, family_id: family.id });
+    if (!error) after(() => notifyPostAuthor(postId, family.id, me.user_id, "hearts", (t) => t.notif.heart(me.display_name), family.name));
   }
   revalidatePath("/home");
+}
+
+/** Tells the person who wrote a post about a heart or comment (never yourself). */
+async function notifyPostAuthor(
+  postId: string,
+  familyId: string,
+  fromUserId: string | null,
+  kind: "hearts" | "comments",
+  body: (t: import("@/lib/i18n").Dict) => string,
+  familyName: string,
+) {
+  const supabase = await createClient();
+  const { data: post } = await supabase
+    .from("posts")
+    .select("author_id, family_members!posts_author_id_fkey(user_id)")
+    .eq("id", postId)
+    .maybeSingle();
+  const authorUser = (post?.family_members as unknown as { user_id: string | null } | null)?.user_id;
+  if (!authorUser || authorUser === fromUserId) return;
+  await notifyFamily({
+    familyId,
+    kind,
+    onlyUserIds: [authorUser],
+    build: (t) => ({ title: familyName, body: body(t), url: "/home", tag: `${kind}-${postId}` }),
+  });
 }
 
 export async function addComment(formData: FormData) {
@@ -133,7 +194,12 @@ export async function addComment(formData: FormData) {
   const body = String(formData.get("body") ?? "").trim().slice(0, 2000);
   if (!body) return;
   const supabase = await createClient();
-  await supabase.from("comments").insert({ post_id: postId, family_id: family.id, author_id: me.id, body });
+  const { error } = await supabase.from("comments").insert({ post_id: postId, family_id: family.id, author_id: me.id, body });
+  if (!error) {
+    after(() =>
+      notifyPostAuthor(postId, family.id, me.user_id, "comments", (t) => t.notif.comment(me.display_name, snippet(body, 70)), family.name),
+    );
+  }
   revalidatePath("/home");
 }
 
@@ -182,13 +248,6 @@ export async function resetInvite() {
   const supabase = await createClient();
   await supabase.rpc("reset_invite", { p_family: family.id });
   revalidatePath("/family");
-}
-
-export async function leaveFamily() {
-  const { me } = await requireFamily();
-  const supabase = await createClient();
-  await supabase.from("family_members").delete().eq("id", me.id);
-  redirect("/home");
 }
 
 // ---------- Profile picture / icon ----------

@@ -47,7 +47,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
     p.comments.sort((a, b) => a.created_at.localeCompare(b.created_at));
   }
 
-  const adults = members.filter((m) => m.role !== "kid");
+  const adults = members.filter((m) => m.role === "admin" || m.role === "member");
+  const activeCount = members.filter((m) => m.role !== "former").length;
   const meFull = byId.get(me.id);
   const week = challengeWeeks(new Date(), t.lang).current;
   const { data: myEntry } = await supabase
@@ -67,7 +68,7 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         <div className="min-w-0 flex-1">
           <h1 className="truncate font-display text-[24px] font-semibold leading-tight">{family.name}</h1>
           <p className="text-[14px] font-semibold text-muted">
-            {t.home.members(members.length)}
+            {t.home.members(activeCount)}
           </p>
         </div>
         {memberships.length > 1 && (

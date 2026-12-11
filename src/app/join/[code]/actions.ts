@@ -5,6 +5,9 @@ import { createClient } from "@/lib/supabase/server";
 import { setActiveFamilyCookie } from "@/lib/family";
 import { friendlyError } from "@/lib/i18n";
 import { getT } from "@/lib/i18n/server";
+import { after } from "next/server";
+import { notifyFamily } from "@/lib/push";
+import { getUser } from "@/lib/family";
 
 export type JoinState = { error?: string };
 
@@ -23,6 +26,18 @@ export async function joinFamily(_prev: JoinState, formData: FormData): Promise<
   });
   if (error || !data) return { error: friendlyError(error?.message, t) };
 
-  await setActiveFamilyCookie(data as string);
+  const familyId = data as string;
+  await setActiveFamilyCookie(familyId);
+  const user = await getUser();
+  const name = displayName.slice(0, 60);
+  after(async () => {
+    const { data: fam } = await (await createClient()).from("families").select("name").eq("id", familyId).maybeSingle();
+    await notifyFamily({
+      familyId,
+      kind: "joins",
+      exceptUserId: user?.id,
+      build: (t) => ({ title: fam?.name ?? "FamJam", body: t.notif.joined(name), url: "/chat", tag: `joins-${familyId}` }),
+    });
+  });
   redirect("/home?joined=1");
 }

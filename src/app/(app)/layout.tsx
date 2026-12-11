@@ -1,5 +1,6 @@
 import { BottomNav } from "@/components/BottomNav";
 import { Tracker } from "@/components/Tracker";
+import { PushKeeper } from "@/components/PushKeeper";
 import { requireFamily } from "@/lib/family";
 import { requireProfile } from "@/lib/profile";
 
@@ -11,6 +12,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       {children}
       <BottomNav />
       <Tracker familyId={family.id} />
+      <PushKeeper />
     </div>
   );
 }
