@@ -321,6 +321,8 @@ export const es: Dict = {
     familyAdmin: "administrador de la familia",
     yourFamilies: "Tus familias",
     viewing: "Viendo",
+    notifOn: "Notificaciones activadas",
+    bellNote: "🔔 = notificaciones activadas. Cada persona las activa desde su propio teléfono. Nunca te llegan avisos de tus propias publicaciones.",
     startAnother: "+ Crear otra familia",
     startGroup: "+ Crear un grupo de amigos",
     groupsNote: (n: number) => `Las cuentas gratis también pueden estar en 2 grupos de amigos (estás en ${n}).`,

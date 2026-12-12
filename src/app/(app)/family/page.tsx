@@ -17,6 +17,8 @@ import { TitleBadge } from "@/components/TitleBadge";
 import { InviteCard } from "./InviteCard";
 import { getT } from "@/lib/i18n/server";
 import { LanguagePicker } from "@/components/LanguageToggle";
+import { adminClient } from "@/lib/supabase/admin";
+import { switchFamily } from "./switch-actions";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getT()).titles.family };
@@ -38,6 +40,14 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
   const activeCount = members.filter((m) => m.role !== "former").length;
   const { data: prefRow } = await (await createClient()).from("notification_prefs").select("*").maybeSingle();
   const prefs: Prefs = { ...DEFAULT_PREFS, ...(prefRow ?? {}) };
+  // Who has notifications turned on (a phone signed up for them), shown as a bell.
+  const adultUserIds = adults.map((m) => m.user_id).filter((u): u is string => Boolean(u));
+  const db = adminClient();
+  const belled = new Set<string>();
+  if (db && adultUserIds.length) {
+    const { data: subs } = await db.from("push_subscriptions").select("user_id").in("user_id", adultUserIds);
+    (subs ?? []).forEach((s) => belled.add(s.user_id as string));
+  }
   // Opens an email to support with the details we need to find the account.
   const helpHref = `mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent(t.family.helpSubject)}&body=${encodeURIComponent(
     t.family.helpTemplate(user?.email ?? "", me.display_name, family.name),
@@ -58,6 +68,11 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
           <p className="truncate text-[17px] font-extrabold">
             {m.display_name}
             {m.id === me.id && <span className="font-semibold text-muted"> {t.common.youParen}</span>}
+            {m.user_id && belled.has(m.user_id) && (
+              <span role="img" aria-label={t.family.notifOn} title={t.family.notifOn} className="pl-1.5 text-[15px]">
+                🔔
+              </span>
+            )}
           </p>
           {sub && <p className="truncate text-[14px] text-muted">{sub}</p>}
           <Link href={`/family/title?member=${m.id}`} className="mt-0.5 inline-flex min-h-8 max-w-full items-center">
@@ -113,6 +128,7 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
         <section className={card}>
           <h2 className="pb-1 text-[13px] font-extrabold uppercase tracking-wider text-muted">{t.family.members}</h2>
           <ul>{adults.map((m) => <Row key={m.id} m={m} />)}</ul>
+          <p className="pt-2 text-[13px] font-semibold text-muted">{t.family.bellNote}</p>
         </section>
 
         {family.kind === "family" && (
@@ -133,10 +149,12 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
             <ul className="flex flex-col gap-2">
               {memberships.map((m) => (
                 <li key={m.family_id}>
-                  <Link
-                    href={`/switch/${m.family_id}`}
+                  <form action={switchFamily}>
+                  <input type="hidden" name="familyId" value={m.family_id} />
+                  <button
+                    type="submit"
                     aria-current={m.family_id === family.id ? "true" : undefined}
-                    className={`flex min-h-12 items-center justify-between rounded-2xl px-4 font-extrabold ${
+                    className={`flex min-h-12 w-full items-center justify-between rounded-2xl px-4 text-left font-extrabold ${
                       m.family_id === family.id ? "bg-ember text-white" : "bg-cream text-lid"
                     }`}
                   >
@@ -147,7 +165,8 @@ export default async function FamilyPage({ searchParams }: { searchParams: Promi
                     <span className="shrink-0 pl-2 text-[13px] font-bold opacity-80">
                       {m.family_id === family.id ? t.family.viewing : t.family.kindLabel[m.families.kind ?? "family"]}
                     </span>
-                  </Link>
+                  </button>
+                  </form>
                 </li>
               ))}
             </ul>

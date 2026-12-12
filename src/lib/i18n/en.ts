@@ -321,6 +321,8 @@ export const en = {
     familyAdmin: "family admin",
     yourFamilies: "Your families",
     viewing: "Viewing",
+    notifOn: "Notifications on",
+    bellNote: "🔔 = notifications on. Each person turns them on from their own phone. You're never notified about your own posts.",
     startAnother: "+ Start another family",
     startGroup: "+ Start a friend group",
     groupsNote: (n: number) => `Free accounts can also be in 2 friend groups (you're in ${n}).`,

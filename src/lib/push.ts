@@ -98,7 +98,11 @@ export async function notifyFamily(opts: {
 
     const { data: fam } = await db.from("families").select("kind").eq("id", opts.familyId).maybeSingle();
     const spaceKind = (fam as { kind?: string } | null)?.kind === "friends" ? "friends" : "family";
-    const build = (t: Dict) => opts.build(withKind(t, spaceKind));
+    // Tapping the notification opens the right family or group, whichever one is on screen.
+    const build = (t: Dict) => {
+      const n = opts.build(withKind(t, spaceKind));
+      return { ...n, url: `/switch/${opts.familyId}?to=${encodeURIComponent(n.url)}` };
+    };
 
     const [{ data: subs }, { data: prefs }, { data: profiles }] = await Promise.all([
       db.from("push_subscriptions").select("endpoint, p256dh, auth, lang, user_id").in("user_id", userIds),
